@@ -92,7 +92,7 @@ export function ItemForm({ me }: { me: User }) {
 
   return (
     <form className="screen" onSubmit={submit}>
-      <TopBar title="물품 등록" />
+      <TopBar title="물품 등록" back="/" />
       <div className="scroll register">
         <AiImageAutofill onFile={pickFile} onResult={applyAi} />
 

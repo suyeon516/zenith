@@ -24,7 +24,6 @@ export function TopBar({ title, back }: { title: string; back?: string }) {
 
 const TABS: { path: string; label: string; icon: IconName }[] = [
   { path: "/", label: "홈", icon: "house" },
-  { path: "/register", label: "등록", icon: "plus" },
   { path: "/chats", label: "채팅", icon: "chat" },
   { path: "/activity", label: "내 활동", icon: "activity" },
   { path: "/me", label: "마이페이지", icon: "user" },

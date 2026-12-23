@@ -145,7 +145,6 @@ button:disabled {
   min-width: 0;
   padding: 16px 0;
   color: var(--text-sub);
-  font: var(--small);
   white-space: nowrap;
 }
 .bottom-tabs .unread {
@@ -422,6 +421,45 @@ button:disabled {
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   padding: 32px 16px 12px;
+}
+.greeting {
+  flex: none;
+  padding: 16px;
+}
+.filters.is-home {
+  padding: 8px 16px;
+}
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  padding: 16px;
+}
+.choice {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: 16px;
+  justify-content: space-between;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--text-sub);
+}
+.choice > div {
+  display: grid;
+  gap: 4px;
+}
+.choice h2 {
+  color: var(--text);
+}
+.choice p {
+  font: var(--small);
+}
+.choice.is-main,
+.choice.is-main h2 {
+  background: var(--primary);
+  color: var(--surface);
 }
 /* AiSearchBox 는 고치지 않고 모양만 피그마 검색창에 맞춥니다. 돋보기가 찾기 버튼, 카메라가 사진 선택입니다. */
 .search-box .ai-search {

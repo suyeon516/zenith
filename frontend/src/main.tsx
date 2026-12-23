@@ -54,22 +54,23 @@ function App() {
 
 function Screens({ me, onChange, onLogout }: { me: User; onChange: (me: User) => void; onLogout: () => void }) {
   const [page = "", id, action] = useHash().split("/").slice(1);
-  const home = !["register", "chats", "activity", "me", "items"].includes(page);
+  const home = !["rent", "register", "chats", "activity", "me", "items"].includes(page);
   const chatting = page === "chats" && id !== undefined;
+  const hasTabs = home || (["chats", "activity", "me"].includes(page) && !chatting);
   const chats = useChatRooms(`${page}/${id}`);
   useEffect(connectChat, []); // 로그인한 동안 연결해 둡니다.
 
   return (
     <>
-      {/* 홈은 숨기기만 해서, 상세 화면에서 돌아와도 검색 결과가 남아 있게 합니다. */}
-      <ItemSearch active={home} />
+      {/* 홈과 대여하기는 숨기기만 해서, 상세 화면에서 돌아와도 검색 결과가 남아 있게 합니다. */}
+      <ItemSearch me={me} view={home ? "home" : page === "rent" ? "list" : null} />
       {page === "register" && <ItemForm me={me} />}
       {page === "chats" && !chatting && <ChatList {...chats} />}
       {chatting && <ItemScreens key={`${id}/${action}`} id={id} action="chat" askerId={Number(action)} me={me} />}
       {page === "activity" && <Activity path={id} me={me} />}
       {page === "me" && <MyPage me={me} onChange={onChange} onLogout={onLogout} />}
       {page === "items" && <ItemScreens key={id} id={id} action={action} me={me} />}
-      {page !== "items" && !chatting && (
+      {hasTabs && (
         <BottomTabs
           current={home ? "/" : `/${page}`}
           unread={(chats.rooms ?? []).reduce((sum, room) => sum + room.unread, 0)}
@@ -111,7 +112,7 @@ function ItemScreens(props: { id: string; action: string | undefined; askerId?: 
   if (!item) {
     return (
       <div className="screen">
-        <TopBar title={action === "chat" ? "채팅" : "물품 상세"} back={askerId ? "/chats" : "/"} />
+        <TopBar title={action === "chat" ? "채팅" : "물품 상세"} back={askerId ? "/chats" : "/rent"} />
         {error && <p className="empty">{error}</p>}
       </div>
     );
