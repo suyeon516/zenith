@@ -40,7 +40,6 @@ import com.sun.net.httpserver.HttpServer;
 /** 포털 로그인 테스트. 실제 학교 서버 대신, 같은 형식으로 응답하는 가짜 서버를 띄워 확인한다. */
 @SpringBootTest(properties = {
         "app.seed=false",
-        "app.upload-dir=build/test-uploads",
         "spring.datasource.url=jdbc:h2:mem:portal-test;DB_CLOSE_DELAY=-1"
 })
 @AutoConfigureMockMvc

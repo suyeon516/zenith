@@ -74,7 +74,7 @@ src/main/java/com/campusloop
 ├── user     사용자와 역할
 ├── item     물품 등록·수정·삭제, 통합 검색
 ├── rental   대여 신청·승인·거절·반납, 수량 계산
-├── image    사진 업로드
+├── image    사진 업로드 (크기를 줄여 DB에 저장)
 └── common   오류 응답, CORS, 코드 목록, 시연 데이터
 ```
 
@@ -129,7 +129,15 @@ erDiagram
         varchar status
         timestamp created_at
     }
+    images {
+        varchar name PK "사진 주소의 마지막 부분"
+        varchar content_type
+        binary data "사진 파일"
+    }
 ```
+
+`items.image_url`에는 `/uploads/사진이름`이 들어 있고, 이 주소로 요청하면 `images`에서 사진을 찾아 보내 줍니다.
+JPG와 PNG는 긴 쪽을 1280px로 줄여 JPG로 저장하고, 촬영 위치 같은 정보는 지웁니다. WEBP는 원본 그대로 저장합니다.
 
 ## 4. 핵심 규칙
 
@@ -145,14 +153,67 @@ erDiagram
 
 | 항목 | 이번 버전 | 이유 |
 | --- | --- | --- |
-| 테이블 | 3개 (명세서는 13개) | 기획안 8장 기준 |
+| 테이블 | 4개 (명세서는 13개) | 기획안 8장의 3개 + 사진 |
 | 로그인 | 학생은 포털 로그인 또는 데모 계정, 기관 담당자는 데모 계정 | 포털로는 기관 담당자인지 알 수 없음 |
 | 판매·나눔 물품 | 등록·검색·거래 완료 처리만 가능, 구매 신청은 없음 | 기획안의 필수 기능은 대여 신청뿐 |
 | 예약 기간 | 날짜와 상관없이 수량만 확인. 예약된 물품은 반납 전까지 다른 날짜로도 빌릴 수 없음 | 기획안이 복잡한 동시 대여 관리를 제외 |
 | 대여료 단위 | 1일로 고정 | 계산과 화면을 단순하게 유지 |
 | 반납 요청, 알림, 후기, 신고, 채팅, 결제 | 없음 | MVP 범위 밖 |
 
-## 6. 문제 해결
+## 6. 배포 (Neon + Render + Vercel)
+
+모두 무료 요금제로 할 수 있습니다. 아래 순서대로 진행합니다.
+비밀번호와 API 키는 각 서비스의 환경변수에만 넣고, GitHub나 단톡방에는 올리지 마세요.
+
+### 1) DB: Neon
+
+프로젝트를 만들고(지역은 Singapore) 연결 정보에서 **Connection pooling을 끈** 주소를 복사합니다.
+`postgresql://사용자:비밀번호@호스트/DB이름?...` 모양이며, 아래에서 나눠서 씁니다.
+
+### 2) 백엔드: Render → New → Web Service
+
+| 항목 | 값 |
+| --- | --- |
+| Language | Docker |
+| Region | Singapore |
+| Root Directory | `backend` |
+| Instance Type | **Free** |
+| Health Check Path | `/api/codes` |
+
+| 환경변수 | 값 |
+| --- | --- |
+| `SPRING_PROFILES_ACTIVE` | `postgres` |
+| `DB_URL` | `jdbc:postgresql://호스트/DB이름?sslmode=require` (앞에 `jdbc:`를 붙이고 사용자와 비밀번호는 뺀다) |
+| `DB_USERNAME`, `DB_PASSWORD` | Neon의 사용자와 비밀번호 |
+| `APP_CORS_ORIGINS` | 4)에서 나온 Vercel 주소. 처음에는 비워 두지 말고 `http://localhost:*`를 넣는다 |
+
+`https://백엔드주소/api/items`에 물품 목록이 나오면 성공입니다.
+
+### 3) AI 서버: Render → New → Web Service
+
+| 항목 | 값 |
+| --- | --- |
+| Language | Python 3 |
+| Root Directory | 비워 둔다 |
+| Build Command | `pip install -r requirements.txt` |
+| Start Command | `uvicorn app.main:app --app-dir ai-server --host 0.0.0.0 --port $PORT` |
+| Instance Type | **Free** |
+
+환경변수는 `PYTHON_VERSION`=`3.12.2`, `AI_MODE`=`live`, `GEMINI_API_KEY`, `ALLOWED_ORIGINS`(Vercel 주소)입니다.
+
+### 4) 화면: Vercel
+
+Root Directory를 `frontend`로 정하고, 환경변수 `VITE_API_URL`과 `VITE_AI_URL`에 2), 3)의 주소를 넣습니다.
+배포가 끝나면 나온 주소를 `APP_CORS_ORIGINS`와 `ALLOWED_ORIGINS`에 넣습니다. **모든 주소는 끝에 `/`를 붙이지 않습니다.**
+`VITE_`로 시작하는 값을 바꾸면 Vercel에서 다시 배포해야 반영됩니다.
+
+### 알아둘 점
+
+- 무료 Render 서버는 15분쯤 쓰지 않으면 꺼집니다. 다시 켜지는 데 1분 이상 걸릴 수 있으니 시연 전에 미리 접속해 두세요.
+- 서버가 꺼지면 로그인은 풀리지만 물품, 대여 기록, 사진은 DB에 남습니다.
+- 데모 계정에는 비밀번호가 없어서, 주소를 아는 사람은 누구나 기관 담당자로도 들어올 수 있습니다.
+
+## 7. 문제 해결
 
 | 증상 | 해결 |
 | --- | --- |
@@ -160,6 +221,8 @@ erDiagram
 | 브라우저에 CORS 오류 | `application.yml`의 `app.cors-origins`에 프론트 주소를 추가한다 |
 | 갑자기 401 오류 | 서버를 재시작하면 토큰이 사라진다. 다시 로그인한다 |
 | 포털 로그인이 계속 502 오류 | 브라우저에서 https://portal.sejong.ac.kr 이 열리는지 확인한다. 열리는데도 안 되면 포털이 바뀐 것이므로 데모 로그인을 쓴다 |
+| 배포한 화면에서만 "연결할 수 없습니다" 오류 | `APP_CORS_ORIGINS`가 Vercel 주소와 정확히 같은지, 끝에 `/`가 없는지 확인한다 |
+| Render에서 켜지다가 꺼짐 | 로그에 `Out of memory`가 있으면 `Dockerfile`의 `-Xmx220m`을 줄인다. DB 오류라면 `DB_URL`이 `jdbc:postgresql://`로 시작하는지 확인한다 |
 | PostgreSQL에서 포털 로그인만 500 오류 | 예전에 만든 DB라서 `email`이 필수로 남아 있다. `docker compose down -v`로 지우고 다시 만든다 (데이터도 지워진다) |
 | `Unsupported class file major version` | JDK 버전이 너무 높다. JDK 17 또는 21을 사용한다 |
 | PostgreSQL에서 코드 값을 추가한 뒤 `check constraint` 오류 | `docker compose down -v`로 DB를 지우고 다시 만든다 (데이터도 지워진다) |
