@@ -1,83 +1,101 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { AiSearchBox, type SearchRequest } from "./ai/AiSearchBox";
-import { TRADE_TYPES, type TradeType } from "./ai/aiClient";
-import { API_URL, call } from "./backend";
+import { CATEGORIES, type Category } from "./ai/aiClient";
+import { call, errorText, type Item } from "./backend";
+import { Chip, ItemCard, Segments, TopBar } from "./ui";
 
-interface Item {
-  id: number;
-  name: string;
-  sourceType: "SCHOOL" | "STUDENT";
-  owner: { nickname: string };
-  tradeType: TradeType;
-  price: number;
-  imageUrl: string | null;
-  availableQuantity: number;
-  rentable: boolean;
-}
+const SOURCES = [
+  ["ALL", "전체"],
+  ["SCHOOL", "학교"],
+  ["STUDENT", "학생"],
+] as const;
+type Source = (typeof SOURCES)[number][0];
 
-/** 물품 검색 화면 예시. 문장이나 사진으로 학교와 학생 물품을 함께 찾습니다. */
-export function ItemSearch() {
+const EVERYTHING: SearchRequest = { queries: [""] };
+
+/** 홈. 문장이나 사진으로 학교와 학생 물품을 함께 찾습니다. */
+export function ItemSearch({ active }: { active: boolean }) {
+  /** null 이면 AI 가 검색 조건을 찾는 중입니다. */
+  const [request, setRequest] = useState<SearchRequest | null>(EVERYTHING);
+  const [source, setSource] = useState<Source>("ALL");
+  const [category, setCategory] = useState<Category | null>(null);
   const [items, setItems] = useState<Item[] | null>(null);
   const [notice, setNotice] = useState("");
-  const latest = useRef(0);
 
-  function clear() {
-    latest.current++;
+  // 다른 화면에서 돌아왔을 때도 다시 불러와 수량을 최신으로 맞춥니다.
+  useEffect(() => {
+    if (!active || !request) return;
+    let stale = false; // 늦게 도착한 이전 검색 결과가 화면을 덮지 않게 합니다.
+    search(request, source, category).then(
+      (result) => {
+        if (stale) return;
+        setItems(result.items);
+        setNotice(result.notice);
+      },
+      (e) => {
+        if (stale) return;
+        setItems([]);
+        setNotice(errorText(e));
+      },
+    );
+    return () => {
+      stale = true;
+    };
+  }, [active, request, source, category]);
+
+  /** 새 검색은 전체에서 시작하고, 결과가 나온 뒤 탭과 카테고리로 좁힙니다. */
+  function start() {
+    setRequest(null);
     setItems(null);
     setNotice("");
+    setSource("ALL");
+    setCategory(null);
   }
-
-  async function search({ queries, widenedMessage }: SearchRequest) {
-    const id = ++latest.current; // 늦게 도착한 이전 검색 결과가 화면을 덮지 않게 합니다.
-    try {
-      let found: Item[] = [];
-      let used = 0;
-      for (const [i, query] of queries.entries()) {
-        found = await call<Item[]>(`/api/items?${query}`);
-        used = i;
-        if (found.length > 0) break;
-      }
-      if (id !== latest.current) return;
-      setItems(found);
-      setNotice(used > 0 && found.length > 0 ? (widenedMessage ?? "") : "");
-    } catch (e) {
-      if (id !== latest.current) return;
-      setItems([]);
-      setNotice(e instanceof Error ? e.message : "검색하지 못했습니다.");
-    }
-  }
-
-  useEffect(() => {
-    void search({ queries: [""] }); // 처음에는 전체 물품을 보여 줍니다.
-  }, []);
 
   return (
-    <section className="item-search">
-      <h1>물품 찾기</h1>
-      <AiSearchBox onStart={clear} onSearch={search} />
-      {notice && <p>{notice}</p>}
-      {items?.length === 0 && !notice && <p>찾는 물품이 아직 없습니다. 다른 말로 찾아보세요.</p>}
-      <ul>
-        {items?.map((item) => (
-          <li key={item.id}>
-            {item.imageUrl ? <img src={API_URL + item.imageUrl} alt="" /> : <span className="item-search__blank" />}
-            <div>
-              <strong>{item.name}</strong>
-              <span>
-                {item.sourceType === "SCHOOL" ? "학교 물품" : "학생 물품"} · {item.owner.nickname}
-              </span>
-              <span>{priceText(item)}</span>
-            </div>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <div className="screen" hidden={!active}>
+      <TopBar title="Loop" />
+      <div className="filters">
+        <div
+          className="search-box"
+          onChange={(e) => {
+            // 검색어를 모두 지우면 전체 목록으로 돌아갑니다.
+            const input = e.target as unknown as HTMLInputElement;
+            if (input.type === "search" && input.value === "") setRequest(EVERYTHING);
+          }}
+        >
+          <AiSearchBox onStart={start} onSearch={setRequest} />
+        </div>
+        <Segments options={SOURCES} value={source} onChange={setSource} />
+        <div className="chips chips--scroll">
+          <Chip on={category === null} onClick={() => setCategory(null)}>
+            전체
+          </Chip>
+          {(Object.keys(CATEGORIES) as Category[]).map((code) => (
+            <Chip key={code} on={category === code} onClick={() => setCategory(code)}>
+              {CATEGORIES[code]}
+            </Chip>
+          ))}
+        </div>
+      </div>
+      <div className="scroll">
+        {notice && <p className="empty">{notice}</p>}
+        {items?.length === 0 && !notice && <p className="empty">찾는 물품이 아직 없습니다. 다른 말로 찾아보세요.</p>}
+        {items?.map((item) => <ItemCard key={item.id} item={item} />)}
+      </div>
+    </div>
   );
 }
 
-function priceText(item: Item): string {
-  const price = item.price > 0 ? ` ${item.price.toLocaleString()}원${item.tradeType === "PAID_RENT" ? "/일" : ""}` : "";
-  const isRent = item.tradeType === "FREE_RENT" || item.tradeType === "PAID_RENT";
-  const stock = !isRent ? "" : item.rentable ? ` · ${item.availableQuantity}개 대여 가능` : " · 지금은 대여 불가";
-  return TRADE_TYPES[item.tradeType] + price + stock;
+async function search({ queries, widenedMessage }: SearchRequest, source: Source, category: Category | null) {
+  // 카테고리를 직접 골랐으면 '같은 종류로 넓혀 찾기'는 하지 않습니다.
+  const tries = category ? queries.slice(0, 1) : queries;
+  for (const [i, query] of tries.entries()) {
+    const params = new URLSearchParams(query);
+    if (source !== "ALL") params.set("sourceType", source);
+    if (category) params.set("category", category);
+    const items = await call<Item[]>(`/api/items?${params}`);
+    if (items.length > 0) return { items, notice: i > 0 ? (widenedMessage ?? "") : "" };
+  }
+  return { items: [], notice: "" };
 }

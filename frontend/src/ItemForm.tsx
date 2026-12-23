@@ -1,7 +1,9 @@
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { AiImageAutofill } from "./ai/AiImageAutofill";
 import { CATEGORIES, TRADE_TYPES, type Category, type ImageAnalysis, type TradeType } from "./ai/aiClient";
-import { post } from "./backend";
+import { errorText, post, type Item, type User } from "./backend";
+import { Icon } from "./icons";
+import { Chip, go, TopBar } from "./ui";
 
 const EMPTY = {
   name: "",
@@ -9,21 +11,22 @@ const EMPTY = {
   description: "",
   tradeType: "FREE_RENT" as TradeType,
   price: "",
+  totalQuantity: "1",
   availableFrom: "",
   availableTo: "",
   location: "",
 };
 type Form = typeof EMPTY;
 
-/** 물품 등록 화면 예시. AI 연결 방법을 보여주며, 실제 화면에 맞게 고쳐 쓰면 됩니다. */
-export function ItemForm() {
+/** 물품 등록. 사진을 고르면 AI 가 물품명, 카테고리, 설명을 채웁니다. */
+export function ItemForm({ me }: { me: User }) {
   const [form, setForm] = useState<Form>(EMPTY);
   const [edited, setEdited] = useState<Set<keyof Form>>(new Set());
   const [file, setFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
-  const [formKey, setFormKey] = useState(0);
 
+  const isSchool = me.role === "INSTITUTION";
   const isRent = form.tradeType === "FREE_RENT" || form.tradeType === "PAID_RENT";
   const isPaid = form.tradeType === "SALE" || form.tradeType === "PAID_RENT";
 
@@ -47,6 +50,9 @@ export function ItemForm() {
     }));
   }
 
+  /** 직접 고치지 않았는데 값이 있으면 AI 가 채운 칸입니다. */
+  const byAi = (key: "name" | "category" | "description") => form[key] !== "" && !edited.has(key);
+
   async function submit(e: FormEvent) {
     e.preventDefault();
     setSaving(true);
@@ -58,101 +64,140 @@ export function ItemForm() {
         body.append("file", file);
         imageUrl = (await post<{ imageUrl: string }>("/api/images", body)).imageUrl;
       }
-      const item = await post<{ name: string }>("/api/items", {
+      const item = await post<Item>("/api/items", {
         name: form.name.trim(),
         description: form.description.trim(),
         category: form.category,
         tradeType: form.tradeType,
         price: isPaid ? Number(form.price) : 0,
+        totalQuantity: isSchool ? Number(form.totalQuantity) : 1,
         availableFrom: (isRent && form.availableFrom) || null,
         availableTo: (isRent && form.availableTo) || null,
         location: form.location.trim() || null,
         imageUrl,
       });
-      setNotice(`'${item.name}' 등록을 마쳤습니다.`);
-      setForm(EMPTY);
-      setEdited(new Set());
-      setFile(null);
-      setFormKey((k) => k + 1); // 사진 칸도 처음 상태로 되돌립니다.
+      go(`/items/${item.id}`);
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : "등록하지 못했습니다.");
-    } finally {
+      setNotice(errorText(err));
       setSaving(false);
     }
   }
 
   return (
-    <form className="item-form" onSubmit={submit}>
-      <h1>물품 등록</h1>
-      <AiImageAutofill key={formKey} onFile={pickFile} onResult={applyAi} />
+    <form className="screen" onSubmit={submit}>
+      <TopBar title="물품 등록" />
+      <div className="scroll register">
+        <AiImageAutofill onFile={pickFile} onResult={applyAi} />
 
-      <label>
-        물품명
-        <input required maxLength={100} value={form.name} onChange={(e) => change("name", e.target.value)} />
-      </label>
-      <label>
-        카테고리
-        <select required value={form.category} onChange={(e) => change("category", e.target.value as Category)}>
-          <option value="" disabled>
-            선택하세요
-          </option>
-          {Object.entries(CATEGORIES).map(([code, label]) => (
-            <option key={code} value={code}>
-              {label}
+        <Field label="물품명" ai={byAi("name")}>
+          <input required maxLength={100} value={form.name} onChange={(e) => change("name", e.target.value)} />
+        </Field>
+        <Field label="카테고리" ai={byAi("category")}>
+          <select required value={form.category} onChange={(e) => change("category", e.target.value as Category)}>
+            <option value="" disabled>
+              선택하세요
             </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        설명
-        <textarea rows={3} maxLength={2000} value={form.description} onChange={(e) => change("description", e.target.value)} />
-      </label>
-      <label>
-        거래 유형
-        <select value={form.tradeType} onChange={(e) => change("tradeType", e.target.value as TradeType)}>
-          {Object.entries(TRADE_TYPES).map(([code, label]) => (
-            <option key={code} value={code}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
-      {isPaid && (
-        <label>
-          {form.tradeType === "SALE" ? "판매 가격 (원)" : "하루 대여료 (원)"}
-          <input
-            required
-            type="number"
-            min={1}
-            value={form.price}
-            onChange={(e) => change("price", e.target.value)}
+            {Object.entries(CATEGORIES).map(([code, label]) => (
+              <option key={code} value={code}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <div className="field">
+          <span>거래 유형</span>
+          <div className="chips">
+            {(Object.keys(TRADE_TYPES) as TradeType[])
+              .filter((code) => !isSchool || code === "FREE_RENT" || code === "PAID_RENT") // 기관은 대여만 등록할 수 있습니다.
+              .map((code) => (
+                <Chip key={code} on={form.tradeType === code} onClick={() => change("tradeType", code)}>
+                  {TRADE_TYPES[code]}
+                </Chip>
+              ))}
+          </div>
+        </div>
+        {(isPaid || isSchool) && (
+          <div className="row">
+            {isPaid && (
+              <Field label={form.tradeType === "SALE" ? "가격" : "가격 (1일)"}>
+                <div className="price-input">
+                  <input
+                    required
+                    inputMode="numeric"
+                    placeholder="0"
+                    value={form.price && Number(form.price).toLocaleString()}
+                    onChange={(e) => change("price", e.target.value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 9))}
+                  />
+                  원
+                </div>
+              </Field>
+            )}
+            {isSchool && (
+              <Field label="수량">
+                <input
+                  required
+                  type="number"
+                  min={1}
+                  max={10000}
+                  value={form.totalQuantity}
+                  onChange={(e) => change("totalQuantity", e.target.value)}
+                />
+              </Field>
+            )}
+          </div>
+        )}
+        {isRent && (
+          <div className="row">
+            <Field label="대여 시작 가능일 (선택)">
+              <input type="date" value={form.availableFrom} onChange={(e) => change("availableFrom", e.target.value)} />
+            </Field>
+            <Field label="대여 종료 가능일 (선택)">
+              <input
+                type="date"
+                min={form.availableFrom}
+                value={form.availableTo}
+                onChange={(e) => change("availableTo", e.target.value)}
+              />
+            </Field>
+          </div>
+        )}
+        <Field label="거래 장소 (선택)">
+          <input maxLength={100} value={form.location} onChange={(e) => change("location", e.target.value)} />
+        </Field>
+        <Field label="설명" ai={byAi("description")}>
+          <textarea
+            rows={1}
+            maxLength={2000}
+            value={form.description}
+            onChange={(e) => change("description", e.target.value)}
           />
-        </label>
-      )}
-      {isRent && (
-        <fieldset>
-          <legend>대여 가능 기간 (비우면 제한 없음)</legend>
-          <input
-            type="date"
-            aria-label="대여 시작 가능일"
-            value={form.availableFrom}
-            onChange={(e) => change("availableFrom", e.target.value)}
-          />
-          <input
-            type="date"
-            aria-label="대여 종료 가능일"
-            min={form.availableFrom}
-            value={form.availableTo}
-            onChange={(e) => change("availableTo", e.target.value)}
-          />
-        </fieldset>
-      )}
-      <label>
-        거래 장소 (선택)
-        <input maxLength={100} value={form.location} onChange={(e) => change("location", e.target.value)} />
-      </label>
-      <button disabled={saving}>{saving ? "등록 중…" : "등록하기"}</button>
-      <p role="status">{notice}</p>
+        </Field>
+        {notice && (
+          <p className="error" role="alert">
+            {notice}
+          </p>
+        )}
+        <button className="button" disabled={saving}>
+          {saving ? "등록 중…" : "등록하기"}
+        </button>
+      </div>
     </form>
+  );
+}
+
+function Field({ label, ai = false, children }: { label: string; ai?: boolean; children: ReactNode }) {
+  return (
+    <label className={ai ? "field is-ai" : "field"}>
+      <span>
+        {label}
+        {ai && (
+          <em>
+            <Icon name="sparkles" size={14} stroke={1.3} />
+            AI 자동 입력
+          </em>
+        )}
+      </span>
+      {children}
+    </label>
   );
 }
