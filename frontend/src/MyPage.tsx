@@ -3,18 +3,20 @@ import { call, errorText, type User } from "./backend";
 import { Icon } from "./icons";
 import { TopBar } from "./ui";
 
+/** 대여 신청은 학생만 할 수 있어서 기관 담당자에게는 '신청한 대여'가 없습니다. */
 const MENUS = [
   { label: "등록한 물품", path: "/activity/items", api: "/api/items/me" },
-  { label: "신청한 대여", path: "/activity/sent", api: "/api/rentals/me" },
+  { label: "신청한 대여", path: "/activity/sent", api: "/api/rentals/me", studentOnly: true },
   { label: "받은 신청", path: "/activity/received", api: "/api/rentals/received" },
 ];
 
 export function MyPage({ me, onLogout }: { me: User; onLogout: () => void }) {
+  const menus = MENUS.filter((menu) => me.role === "STUDENT" || !menu.studentOnly);
   const [counts, setCounts] = useState<number[]>([]);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    Promise.all(MENUS.map((menu) => call<unknown[]>(menu.api).then((list) => list.length))).then(setCounts, (e) =>
+    Promise.all(menus.map((menu) => call<unknown[]>(menu.api).then((list) => list.length))).then(setCounts, (e) =>
       setError(errorText(e)),
     );
   }, []);
@@ -41,7 +43,7 @@ export function MyPage({ me, onLogout }: { me: User; onLogout: () => void }) {
           </p>
         )}
         <div className="menu">
-          {MENUS.map((menu, i) => (
+          {menus.map((menu, i) => (
             <a key={menu.path} href={`#${menu.path}`}>
               <span>{menu.label}</span>
               <b>{counts[i]}</b>

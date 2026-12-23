@@ -49,7 +49,7 @@ function Screens({ me, onLogout }: { me: User; onLogout: () => void }) {
       {/* 홈은 숨기기만 해서, 상세 화면에서 돌아와도 검색 결과가 남아 있게 합니다. */}
       <ItemSearch active={home} />
       {page === "register" && <ItemForm me={me} />}
-      {page === "activity" && <Activity path={id} />}
+      {page === "activity" && <Activity path={id} me={me} />}
       {page === "me" && <MyPage me={me} onLogout={onLogout} />}
       {page === "items" && <ItemScreens key={id} id={id} action={action} me={me} />}
       {page !== "items" && <BottomTabs current={home ? "/" : `/${page}`} />}
