@@ -87,15 +87,11 @@ export function post<T>(path: string, body: FormData | object): Promise<T> {
   });
 }
 
-async function login(path: string, body: object): Promise<User> {
-  const result = await post<{ token: string; user: User }>(path, body);
+export async function portalLogin(studentNo: string, password: string): Promise<User> {
+  const result = await post<{ token: string; user: User }>("/api/auth/portal-login", { studentNo, password });
   setToken(result.token);
   return result.user;
 }
-
-export const demoLogin = (userId: number) => login("/api/auth/demo-login", { userId });
-export const portalLogin = (studentNo: string, password: string) =>
-  login("/api/auth/portal-login", { studentNo, password });
 
 export async function logout() {
   await call("/api/auth/logout", { method: "POST" }).catch(() => {}); // 서버가 꺼져 있어도 화면에서는 로그아웃합니다.
@@ -104,5 +100,8 @@ export async function logout() {
 
 export const changeRental = (id: number, action: RentalAction) =>
   call<Rental>(`/api/rentals/${id}/${action}`, { method: "PATCH" });
+
+/** 예약이나 대여 중인 물품이면 백엔드가 거절하고 이유를 알려 줍니다. */
+export const deleteItem = (id: number) => call<null>(`/api/items/${id}`, { method: "DELETE" });
 
 export const errorText = (e: unknown) => (e instanceof Error ? e.message : "요청을 처리하지 못했습니다.");
