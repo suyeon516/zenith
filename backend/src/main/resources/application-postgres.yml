@@ -1,0 +1,12 @@
+# PostgreSQL 설정: ./gradlew bootRun --args='--spring.profiles.active=postgres'
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/campusloop}
+    username: ${DB_USERNAME:campusloop}
+    password: ${DB_PASSWORD:campusloop}
+  jpa:
+    hibernate:
+      ddl-auto: update      # 재시작해도 데이터가 유지된다
+  h2:
+    console:
+      enabled: false
