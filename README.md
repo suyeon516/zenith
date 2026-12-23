@@ -1,11 +1,12 @@
-# CampusLoop — AI 및 통합 (담당자 3)
+# CampusLoop
 
 구매하기 전에, CampusLoop에서 먼저 찾아보세요.
 
 | 폴더 | 내용 | 누가 쓰나 |
 | --- | --- | --- |
-| `docs/ai-api.md` | AI 서버 API 규격 (물품·대여는 백엔드 담당자의 API 명세가 기준) | 모두 |
+| `docs/ai-api.md` | AI 서버 API 규격 (물품·대여 API 는 백엔드를 켜고 http://localhost:8080/swagger-ui.html 에서 확인) | 모두 |
 | `ai-server/` | 사진 → 물품명·카테고리·설명·검색어 추출, 자연어 검색 조건 추출 | 담당자 3 |
+| `backend/` | 물품·대여 API 서버 (Spring Boot). 자세한 내용은 `backend/README.md` | 담당자 2 |
 | `frontend/` | React 화면. 지금은 물품 등록(`ItemForm.tsx`)과 검색(`ItemSearch.tsx`)이 있음 | 담당자 1 |
 | `frontend/src/ai/` | 위 화면에 붙어 있는 AI 자동 입력, 문장·사진 검색창 컴포넌트 | 담당자 1, 3 |
 | `integration/seed.json` | 연습용 백엔드에 들어 있는 계정 4개와 물품 10개 | 담당자 3 |
@@ -14,7 +15,7 @@
 
 ## 처음 한 번만
 
-저장소를 내려받은 폴더(이 README 가 있는 곳)에서 PowerShell 로 실행합니다. Python 3.12 와 Node.js 가 필요합니다.
+저장소를 내려받은 폴더(이 README 가 있는 곳)에서 PowerShell 로 실행합니다. Python 3.12, Node.js, JDK 17 이상이 필요합니다.
 
 ```powershell
 python -m venv .venv
@@ -32,16 +33,22 @@ npm --prefix frontend install
 ```
 
 ```powershell
-.venv\Scripts\python -m uvicorn mock_backend:app --app-dir integration --port 8080
+backend\gradlew.bat -p backend bootRun
 ```
 
 ```powershell
 npm --prefix frontend run dev
 ```
 
-두 번째는 연습용 백엔드입니다. **실제 백엔드를 켰다면 실행하지 마세요.** 같은 8080 포트를 씁니다.
+두 번째가 백엔드입니다. 처음 켤 때는 필요한 파일을 내려받느라 몇 분 걸리고, `Started CampusLoopApplication` 이 나오면 준비된 것입니다. 끄면 데이터가 시연용 초기 상태로 돌아갑니다.
 
 브라우저에서 http://localhost:5173 을 엽니다. AI 서버는 http://localhost:8001/docs 에서 직접 시험할 수 있습니다.
+
+백엔드를 켤 수 없을 때는 두 번째 명령 대신 연습용 백엔드를 켭니다. 같은 8080 포트를 쓰므로 둘 중 하나만 켜세요.
+
+```powershell
+.venv\Scripts\python -m uvicorn mock_backend:app --app-dir integration --port 8080
+```
 
 ## 실제 AI 켜기
 
@@ -79,8 +86,8 @@ npm --prefix frontend run dev
 
 아직 로그인 화면이 없어서 첫 번째 학생 데모 계정으로 자동 로그인합니다. (`backend.ts` 의 `demoLogin`) 로그인 화면을 만들면 그 부분을 지우고 로그인 토큰을 쓰세요.
 
-**담당자 2 (백엔드)** — AI 서버는 API 명세의 제안대로 만들었습니다. 주소는 `http://localhost:8001`, 응답 형식은 `docs/ai-api.md` 에 있습니다.
-실제 백엔드를 켠 뒤 아래 `e2e_test.py` 를 돌리면 명세와 다른 부분을 바로 찾을 수 있습니다.
+**담당자 2 (백엔드)** — AI 서버 주소는 `http://localhost:8001`, 응답 형식은 `docs/ai-api.md` 에 있습니다.
+백엔드를 고친 뒤에는 아래 `e2e_test.py` 를 돌려 화면과 AI 가 쓰는 기능이 그대로인지 확인하세요.
 
 ## 테스트
 
@@ -90,13 +97,28 @@ AI 서버만 (API 키가 필요 없고 무료 횟수도 쓰지 않음):
 .venv\Scripts\python -m pytest ai-server -q
 ```
 
-시연 시나리오 전체 (서버가 켜져 있어야 함):
+백엔드만:
+
+```powershell
+backend\gradlew.bat -p backend test
+```
+
+윈도우 사용자 폴더 이름이 한글이면 `GradleWorkerMain` 을 찾지 못한다는 오류로 테스트가 시작되지 않습니다. 서버 실행에는 문제가 없습니다.
+테스트를 돌리려면 같은 창에서 아래를 먼저 실행해 영문 폴더를 쓰게 합니다.
+
+```powershell
+New-Item -ItemType Directory -Force C:\gradle-home\tmp | Out-Null
+$env:GRADLE_USER_HOME = "C:\gradle-home"; $env:TEMP = "C:\gradle-home\tmp"; $env:TMP = "C:\gradle-home\tmp"
+```
+
+시연 시나리오 전체 (서버 세 개가 켜져 있어야 함):
 
 ```powershell
 .venv\Scripts\python integration\e2e_test.py --image 내사진.jpg
 ```
 
 AI 가 `mock` 모드면 일부러 실패합니다. 연결만 먼저 확인하려면 `--allow-mock` 을 붙입니다.
+테스트가 만든 물품은 검색에서 숨겨지지만 대여 기록은 남습니다. 시연 전에는 백엔드를 껐다 켜서 초기화하세요.
 
 ## 6시간 중 담당자 3 일정
 
