@@ -333,6 +333,59 @@ button:disabled {
   height: 100%;
   object-fit: cover;
 }
+.zoom-photo {
+  position: relative;
+  display: block;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+.zoom-photo__hint {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+}
+.zoom-photo__hint,
+.viewer__close {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgb(17 24 39 / 60%);
+  color: var(--bg);
+}
+.viewer {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: rgb(17 24 39 / 95%);
+}
+.viewer[open] {
+  display: flex;
+}
+.viewer img {
+  flex: none;
+  max-width: 100%;
+  max-height: 100%;
+  margin: auto;
+}
+.viewer img.is-full {
+  max-width: none;
+  max-height: none;
+}
+.viewer__close {
+  position: fixed;
+  top: calc(12px + env(safe-area-inset-top));
+  right: 12px;
+  padding: 0;
+  border: 0;
+}
 .menu {
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -551,6 +604,9 @@ button:disabled {
 }
 
 /* 3 물품 상세 */
+.detail__photo .zoom-photo {
+  width: 100%;
+}
 .detail__photo .photo {
   height: 260px;
   border-radius: 0;
@@ -865,7 +921,10 @@ button:disabled {
   width: 52px;
   height: 52px;
 }
-.chat__item > div:nth-child(2) {
+.chat__item .zoom-photo__hint {
+  display: none; /* 사진이 작아서 가려집니다 */
+}
+.chat__item > div:last-of-type {
   display: grid;
   flex: 1;
   gap: 2px;

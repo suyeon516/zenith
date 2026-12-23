@@ -3,7 +3,8 @@ import { errorText, readChat, sendMessage, type ChatMessage, type Item, type Use
 import { useChatUpdates } from "./chatSocket";
 import { dayText, isRental, priceText, timeText } from "./format";
 import { Icon } from "./icons";
-import { Photo, TopBar } from "./ui";
+import { TopBar } from "./ui";
+import { ZoomPhoto } from "./ZoomPhoto";
 
 interface Props {
   item: Item;
@@ -65,7 +66,7 @@ export function Chat({ item, me, askerId, back }: Props) {
     <div className="screen">
       <TopBar title={partner || "채팅"} back={back} />
       <div className="chat__item">
-        <Photo item={item} iconSize={26} />
+        <ZoomPhoto item={item} iconSize={26} />
         <div>
           <strong>{item.name}</strong>
           <small>

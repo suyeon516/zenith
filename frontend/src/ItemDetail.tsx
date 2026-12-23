@@ -1,10 +1,19 @@
 import { useState } from "react";
-import { TRADE_TYPES } from "./ai/aiClient";
+import { TRADE_TYPES, type TradeType } from "./ai/aiClient";
 import { deleteItem, errorText, type Item, type User } from "./backend";
 import { isRental, periodText, priceText } from "./format";
 import { Icon } from "./icons";
 import { RentalSheet } from "./RentalSheet";
-import { go, ItemBadges, Photo, TopBar } from "./ui";
+import { go, ItemBadges, TopBar } from "./ui";
+import { ZoomPhoto } from "./ZoomPhoto";
+
+/** 판매와 나눔은 신청 없이 채팅으로 거래하므로, 무엇을 문의하는지 버튼에 적습니다. */
+const ASK: Record<TradeType, string> = {
+  SALE: "구매 문의하기",
+  FREE: "나눔 문의하기",
+  FREE_RENT: "문의 하기",
+  PAID_RENT: "문의 하기",
+};
 
 export function ItemDetail({ item, me, renting }: { item: Item; me: User; renting: boolean }) {
   const mine = item.owner.id === me.id;
@@ -24,7 +33,7 @@ export function ItemDetail({ item, me, renting }: { item: Item; me: User; rentin
         <TopBar title="물품 상세" back={mine ? "/activity/items" : "/rent"} />
         <div className="scroll">
           <div className="detail__photo">
-            <Photo item={item} iconSize={88} />
+            <ZoomPhoto item={item} iconSize={88} />
           </div>
           <div className="detail__info">
             <ItemBadges item={item} />
@@ -57,7 +66,7 @@ export function ItemDetail({ item, me, renting }: { item: Item; me: User; rentin
             )}
             <a className="button button--plain" href={`#/items/${item.id}/chat`}>
               <Icon name="chat" />
-              문의 하기
+              {ASK[item.tradeType]}
             </a>
           </div>
         )}
