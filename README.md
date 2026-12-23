@@ -6,8 +6,8 @@
 | --- | --- | --- |
 | `docs/ai-api.md` | AI 서버 API 규격 (물품·대여는 백엔드 담당자의 API 명세가 기준) | 모두 |
 | `ai-server/` | 사진 → 물품명·카테고리·설명·검색어 추출, 자연어 검색 조건 추출 | 담당자 3 |
-| `frontend-kit/src/ai/` | AI 자동 입력, 문장·사진 검색창 React 컴포넌트. **폴더째 복사해서 사용** | 담당자 1 |
-| `frontend-kit/src/ItemForm.tsx`, `ItemSearch.tsx` | 위 컴포넌트를 붙인 등록·검색 화면 예시 | 담당자 1 |
+| `frontend/` | React 화면. 지금은 물품 등록(`ItemForm.tsx`)과 검색(`ItemSearch.tsx`)이 있음 | 담당자 1 |
+| `frontend/src/ai/` | 위 화면에 붙어 있는 AI 자동 입력, 문장·사진 검색창 컴포넌트 | 담당자 1, 3 |
 | `integration/seed.json` | 연습용 백엔드에 들어 있는 계정 4개와 물품 10개 | 담당자 3 |
 | `integration/mock_backend.py` | 실제 백엔드를 켤 수 없을 때 쓰는 연습용 백엔드 | 담당자 1, 3 |
 | `integration/e2e_test.py` | 시연 시나리오 8단계와 반납까지 자동 점검 | 담당자 3 |
@@ -20,7 +20,7 @@
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 Copy-Item ai-server\.env.example ai-server\.env
-npm --prefix frontend-kit install
+npm --prefix frontend install
 ```
 
 ## 실행
@@ -36,7 +36,7 @@ npm --prefix frontend-kit install
 ```
 
 ```powershell
-npm --prefix frontend-kit run dev
+npm --prefix frontend run dev
 ```
 
 두 번째는 연습용 백엔드입니다. **실제 백엔드를 켰다면 실행하지 마세요.** 같은 8080 포트를 씁니다.
@@ -61,13 +61,13 @@ npm --prefix frontend-kit run dev
 
 ## 팀원에게 전달할 것
 
-**담당자 1 (프론트엔드)** — `frontend-kit/src/ai/` 를 프로젝트의 `src/` 아래로 복사하고 등록 화면에 붙입니다.
+**담당자 1 (프론트엔드)** — AI 컴포넌트는 `frontend/src/ai/` 에 있고 등록·검색 화면에 이미 붙어 있습니다. 화면을 새로 만들 때는 이렇게 씁니다.
 
 ```tsx
 <AiImageAutofill onFile={setFile} onResult={(ai) => { /* ai.name, ai.category, ai.description 으로 양식 채우기 */ }} />
 ```
 
-검색 화면에는 문장과 사진으로 찾는 검색창을 붙입니다.
+검색 화면에는 문장과 사진으로 찾는 검색창을 씁니다.
 
 ```tsx
 <AiSearchBox onStart={clearResults} onSearch={(request) => { /* request.queries 를 앞에서부터 GET /api/items 뒤에 붙여 검색 */ }} />
@@ -77,7 +77,7 @@ npm --prefix frontend-kit run dev
 사용자가 고친 칸을 AI 가 덮어쓰지 않게 하는 방법은 `ItemForm.tsx` 의 `applyAi` 를 참고하세요.
 서버 주소는 환경 변수 `VITE_AI_URL`, `VITE_API_URL` 로 바꿀 수 있습니다.
 
-예시 화면은 로그인 화면이 없어서 첫 번째 학생 데모 계정으로 자동 로그인합니다. (`backend.ts` 의 `demoLogin`) 실제 화면에서는 그 부분을 지우고 로그인 토큰을 쓰세요.
+아직 로그인 화면이 없어서 첫 번째 학생 데모 계정으로 자동 로그인합니다. (`backend.ts` 의 `demoLogin`) 로그인 화면을 만들면 그 부분을 지우고 로그인 토큰을 쓰세요.
 
 **담당자 2 (백엔드)** — AI 서버는 API 명세의 제안대로 만들었습니다. 주소는 `http://localhost:8001`, 응답 형식은 `docs/ai-api.md` 에 있습니다.
 실제 백엔드를 켠 뒤 아래 `e2e_test.py` 를 돌리면 명세와 다른 부분을 바로 찾을 수 있습니다.
