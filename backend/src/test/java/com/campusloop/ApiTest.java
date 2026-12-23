@@ -37,7 +37,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 /** 실제 API를 호출해 확인하는 테스트. 괄호 안의 TC 번호는 요구사항 명세서 10장의 테스트 ID다. */
 @SpringBootTest(properties = {
         "app.seed=false",
-        "app.upload-dir=build/test-uploads",
         "spring.datasource.url=jdbc:h2:mem:api-test;DB_CLOSE_DELAY=-1"
 })
 @AutoConfigureMockMvc
