@@ -1,0 +1,134 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #fff;
+  color: #1d2621;
+  font-family: "Pretendard", "Malgun Gothic", system-ui, sans-serif;
+}
+.item-form {
+  display: grid;
+  gap: 16px;
+  width: min(100% - 32px, 480px);
+  margin: 32px auto 64px;
+}
+.item-form h1 {
+  margin: 0;
+  font-size: 24px;
+}
+.item-form > label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.item-form fieldset {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.item-form legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.item-form > label > :is(input, select, textarea),
+.item-form fieldset > input {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #b9c4bd;
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 400;
+}
+.item-form button {
+  padding: 13px;
+  border: 0;
+  border-radius: 8px;
+  background: #1f6b4a;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.item-form button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.item-form > p {
+  margin: 0;
+  min-height: 1.5em;
+}
+.demo-nav {
+  display: flex;
+  gap: 4px;
+  width: min(100% - 32px, 480px);
+  margin: 16px auto 0;
+  border-bottom: 1px solid #d5ddd8;
+}
+.demo-nav button {
+  padding: 10px 14px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: #55625b;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.demo-nav button[aria-current] {
+  border-color: #1f6b4a;
+  color: #1f6b4a;
+}
+.item-search {
+  display: grid;
+  gap: 16px;
+  width: min(100% - 32px, 480px);
+  margin: 32px auto 64px;
+}
+.item-search > h1 {
+  margin: 0;
+  font-size: 24px;
+}
+.item-search > p {
+  margin: 0;
+}
+.item-search ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.item-search li {
+  display: flex;
+  gap: 14px;
+  padding: 14px 0;
+  border-top: 1px solid #e3e9e5;
+}
+.item-search li > :is(img, .item-search__blank) {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 8px;
+  background: #e6ede9;
+  object-fit: cover;
+}
+.item-search li > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.item-search li span {
+  color: #55625b;
+  font-size: 14px;
+}
