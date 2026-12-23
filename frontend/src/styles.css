@@ -541,6 +541,10 @@ button:disabled {
   padding: 12px 16px 28px;
 }
 
+.detail__error {
+  padding: 12px 16px 0;
+}
+
 /* 4 대여 신청 */
 .sheet-layer {
   position: absolute;
@@ -791,7 +795,7 @@ button:disabled {
   flex-direction: column;
   gap: 16px;
   padding: 20px 16px;
-  background: var(--surface);
+  background: var(--border);
 }
 .chat__date {
   color: var(--text-sub);

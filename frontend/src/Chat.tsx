@@ -5,14 +5,13 @@ import { Icon } from "./icons";
 import { Photo, TopBar } from "./ui";
 
 interface Message {
-  mine: boolean;
   text: string;
   time: string;
 }
 
-/** 문의 화면. 채팅 API 가 없어서 예시 대화만 보여 주며, 입력한 글은 전송하거나 저장하지 않습니다. */
+/** 문의 화면. 채팅 API 가 아직 없어서, 입력한 글은 화면에만 보이고 전송하거나 저장하지 않습니다. */
 export function Chat({ item, me }: { item: Item; me: User }) {
-  const [messages, setMessages] = useState<Message[]>(() => exampleMessages(item));
+  const [messages, setMessages] = useState<Message[]>([]);
   const [text, setText] = useState("");
   const bottom = useRef<HTMLDivElement>(null);
   const canRent = item.rentable && item.owner.id !== me.id && me.role === "STUDENT";
@@ -25,7 +24,7 @@ export function Chat({ item, me }: { item: Item; me: User }) {
     e.preventDefault();
     if (!text.trim()) return;
     const time = new Date().toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" });
-    setMessages((list) => [...list, { mine: true, text: text.trim(), time }]);
+    setMessages((list) => [...list, { text: text.trim(), time }]);
     setText("");
   }
 
@@ -51,10 +50,10 @@ export function Chat({ item, me }: { item: Item; me: User }) {
         <p className="chat__date">
           {new Date().toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric" })}
           <br />
-          예시 대화입니다. 입력한 메시지는 전송되지 않습니다.
+          채팅 기능은 준비 중입니다. 입력한 메시지는 전송되지 않습니다.
         </p>
         {messages.map((message, i) => (
-          <div key={i} className={message.mine ? "message is-mine" : "message"}>
+          <div key={i} className="message is-mine">
             <p>{message.text}</p>
             <time>{message.time}</time>
           </div>
@@ -74,31 +73,4 @@ export function Chat({ item, me }: { item: Item; me: User }) {
       </form>
     </div>
   );
-}
-
-/** 피그마의 예시 대화. 노트북이 아닌 물품에서는 맞지 않는 말을 뺐습니다. */
-function exampleMessages(item: Item): Message[] {
-  if (!isRental(item)) {
-    return [
-      { mine: true, text: "안녕하세요. 아직 거래할 수 있나요?", time: "오후 2:10" },
-      { mine: false, text: "네, 가능합니다.", time: "오후 2:12" },
-    ];
-  }
-  const laptop = item.name.includes("노트북");
-  const messages: Message[] = [
-    {
-      mine: true,
-      text: `안녕하세요. 28일부터 30일까지\n${laptop ? "노트북을 " : ""}빌릴 수 있을까요?`,
-      time: "오후 2:10",
-    },
-    { mine: false, text: "네, 가능합니다.\n대여 신청을 보내주세요.", time: "오후 2:12" },
-  ];
-  if (laptop) {
-    messages.push(
-      { mine: true, text: "충전기도 함께 받을 수 있나요?", time: "오후 2:13" },
-      { mine: false, text: "네, 충전기도 함께 드립니다.", time: "오후 2:14" },
-    );
-  }
-  messages.push({ mine: true, text: "감사합니다. 바로 신청할게요.", time: "오후 2:15" });
-  return messages;
 }

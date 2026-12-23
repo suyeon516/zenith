@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { TRADE_TYPES } from "./ai/aiClient";
-import type { Item, User } from "./backend";
+import { deleteItem, errorText, type Item, type User } from "./backend";
 import { isRental, periodText, priceText } from "./format";
 import { Icon } from "./icons";
 import { RentalSheet } from "./RentalSheet";
@@ -41,7 +42,7 @@ export function ItemDetail({ item, me, renting }: { item: Item; me: User; rentin
           </div>
         </div>
         {mine ? (
-          <p className="empty">내가 등록한 물품입니다.</p>
+          <DeleteButton item={item} />
         ) : (
           <div className="detail__buttons">
             {isRental(item) && (
@@ -62,6 +63,39 @@ export function ItemDetail({ item, me, renting }: { item: Item; me: User; rentin
         )}
       </div>
       {renting && canRent && <RentalSheet item={item} />}
+    </>
+  );
+}
+
+function DeleteButton({ item }: { item: Item }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function remove() {
+    if (!window.confirm(`'${item.name}'을(를) 삭제할까요?\n대기 중인 대여 신청은 거절되며, 되돌릴 수 없습니다.`)) return;
+    setBusy(true);
+    setError("");
+    try {
+      await deleteItem(item.id);
+      go("/activity/items");
+    } catch (e) {
+      setError(errorText(e));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      {error && (
+        <p className="error detail__error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="detail__buttons">
+        <button type="button" className="button button--danger" disabled={busy} onClick={remove}>
+          {busy ? "삭제 중…" : "물품 삭제"}
+        </button>
+      </div>
     </>
   );
 }

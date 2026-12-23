@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { call, demoLogin, errorText, portalLogin, type User } from "./backend";
+import { useState, type FormEvent } from "react";
+import { errorText, portalLogin, type User } from "./backend";
 import { Icon } from "./icons";
 import { Sheet } from "./ui";
 
@@ -29,27 +29,28 @@ export function Login({ onLogin }: { onLogin: (user: User) => void }) {
           기관 담당자로 시작
         </button>
       </div>
-      {role && <LoginSheet role={role} onLogin={onLogin} onClose={() => setRole(null)} />}
+      {role === "STUDENT" && <StudentLogin onLogin={onLogin} onClose={() => setRole(null)} />}
+      {role === "INSTITUTION" && (
+        <Sheet title="기관 담당자 로그인" onClose={() => setRole(null)}>
+          <p className="note">기관 담당자 로그인은 아직 준비 중입니다.</p>
+        </Sheet>
+      )}
     </main>
   );
 }
 
-function LoginSheet({ role, onLogin, onClose }: { role: Role; onLogin: (user: User) => void; onClose: () => void }) {
-  const [users, setUsers] = useState<User[]>([]);
+function StudentLogin({ onLogin, onClose }: { onLogin: (user: User) => void; onClose: () => void }) {
   const [studentNo, setStudentNo] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    call<User[]>("/api/auth/demo-users").then(setUsers, (e) => setError(errorText(e)));
-  }, []);
-
-  async function run(login: () => Promise<User>) {
+  async function submit(e: FormEvent) {
+    e.preventDefault();
     setBusy(true);
     setError("");
     try {
-      onLogin(await login());
+      onLogin(await portalLogin(studentNo.trim(), password));
     } catch (e) {
       setPassword("");
       setError(errorText(e));
@@ -57,60 +58,40 @@ function LoginSheet({ role, onLogin, onClose }: { role: Role; onLogin: (user: Us
     }
   }
 
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    void run(() => portalLogin(studentNo.trim(), password));
-  }
-
   return (
-    <Sheet title={role === "STUDENT" ? "학생 로그인" : "기관 담당자 로그인"} onClose={onClose}>
-      {role === "STUDENT" && (
-        <form className="stack" onSubmit={submit}>
-          <label className="field">
-            <span>학번</span>
-            <input
-              required
-              maxLength={50}
-              inputMode="numeric"
-              autoComplete="username"
-              value={studentNo}
-              onChange={(e) => setStudentNo(e.target.value)}
-            />
-          </label>
-          <label className="field">
-            <span>포털 비밀번호</span>
-            <input
-              required
-              type="password"
-              maxLength={100}
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </label>
-          <button className="button" disabled={busy}>
-            {busy ? "로그인 중…" : "학교 포털로 로그인"}
-          </button>
-        </form>
-      )}
+    <Sheet title="학생 로그인" onClose={onClose}>
+      <form className="stack" onSubmit={submit}>
+        <label className="field">
+          <span>학번</span>
+          <input
+            required
+            maxLength={50}
+            inputMode="numeric"
+            autoComplete="username"
+            value={studentNo}
+            onChange={(e) => setStudentNo(e.target.value)}
+          />
+        </label>
+        <label className="field">
+          <span>포털 비밀번호</span>
+          <input
+            required
+            type="password"
+            maxLength={100}
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </label>
+        <button className="button" disabled={busy}>
+          {busy ? "로그인 중…" : "학교 포털로 로그인"}
+        </button>
+      </form>
       {error && (
         <p className="error" role="alert">
           {error}
         </p>
       )}
-      <div className="stack">
-        <p className="note">데모 계정으로 시작</p>
-        <div className="menu">
-          {users
-            .filter((user) => user.role === role)
-            .map((user) => (
-              <button key={user.id} type="button" disabled={busy} onClick={() => run(() => demoLogin(user.id))}>
-                <span>{user.nickname}</span>
-                <Icon name="next" />
-              </button>
-            ))}
-        </div>
-      </div>
     </Sheet>
   );
 }
