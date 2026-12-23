@@ -17,7 +17,7 @@ from app import ai_service, main
 
 DRAFT = {
     "recognized": True, "name": "카시오 공학용 계산기", "category": "ELECTRONICS",
-    "description": "공학용 계산기입니다.", "brand": "CASIO", "modelName": "fx-570",
+    "description": "공학용 계산기입니다.", "keyword": "계산기", "brand": "CASIO", "modelName": "fx-570",
 }
 client = TestClient(main.app)
 
@@ -109,11 +109,12 @@ def test_gps_metadata_is_removed_and_photo_is_rotated(live):
     assert len(sent_image.getexif()) == 0
 
 
-def test_partial_answer_becomes_not_recognized(live):
-    live(reply_with({**DRAFT, "name": " "}))
+@pytest.mark.parametrize("missing", ["name", "keyword"])
+def test_partial_answer_becomes_not_recognized(live, missing):
+    live(reply_with({**DRAFT, missing: " "}))
     body = upload(photo()).json()
     # 백엔드 명세에 따라 인식하지 못해도 category 는 항상 정해진 코드 중 하나입니다.
-    assert (body["recognized"], body["name"], body["category"]) == (False, "", "ETC")
+    assert (body["recognized"], body["name"], body["keyword"], body["category"]) == (False, "", "", "ETC")
 
 
 @pytest.mark.parametrize("data", [b"not an image", photo()[:200]])

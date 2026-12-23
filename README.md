@@ -5,9 +5,9 @@
 | 폴더 | 내용 | 누가 쓰나 |
 | --- | --- | --- |
 | `docs/ai-api.md` | AI 서버 API 규격 (물품·대여는 백엔드 담당자의 API 명세가 기준) | 모두 |
-| `ai-server/` | 사진 → 물품명·카테고리·설명 추출, 자연어 검색 조건 추출 | 담당자 3 |
-| `frontend-kit/src/ai/` | AI 자동 입력 React 컴포넌트. **폴더째 복사해서 사용** | 담당자 1 |
-| `frontend-kit/src/ItemForm.tsx` | 위 컴포넌트를 붙인 등록 화면 예시 | 담당자 1 |
+| `ai-server/` | 사진 → 물품명·카테고리·설명·검색어 추출, 자연어 검색 조건 추출 | 담당자 3 |
+| `frontend-kit/src/ai/` | AI 자동 입력, 문장·사진 검색창 React 컴포넌트. **폴더째 복사해서 사용** | 담당자 1 |
+| `frontend-kit/src/ItemForm.tsx`, `ItemSearch.tsx` | 위 컴포넌트를 붙인 등록·검색 화면 예시 | 담당자 1 |
 | `integration/seed.json` | 연습용 백엔드에 들어 있는 계정 4개와 물품 10개 | 담당자 3 |
 | `integration/mock_backend.py` | 실제 백엔드를 켤 수 없을 때 쓰는 연습용 백엔드 | 담당자 1, 3 |
 | `integration/e2e_test.py` | 시연 시나리오 8단계와 반납까지 자동 점검 | 담당자 3 |
@@ -67,10 +67,17 @@ npm --prefix frontend-kit run dev
 <AiImageAutofill onFile={setFile} onResult={(ai) => { /* ai.name, ai.category, ai.description 으로 양식 채우기 */ }} />
 ```
 
+검색 화면에는 문장과 사진으로 찾는 검색창을 붙입니다.
+
+```tsx
+<AiSearchBox onStart={clearResults} onSearch={(request) => { /* request.queries 를 앞에서부터 GET /api/items 뒤에 붙여 검색 */ }} />
+```
+
+결과가 없을 때 다음 검색으로 넘어가는 방법은 `ItemSearch.tsx` 의 `search` 를 참고하세요.
 사용자가 고친 칸을 AI 가 덮어쓰지 않게 하는 방법은 `ItemForm.tsx` 의 `applyAi` 를 참고하세요.
 서버 주소는 환경 변수 `VITE_AI_URL`, `VITE_API_URL` 로 바꿀 수 있습니다.
 
-`ItemForm.tsx` 는 로그인 화면이 없어서 첫 번째 학생 데모 계정으로 자동 로그인합니다. 실제 화면에서는 그 부분을 지우고 로그인 토큰을 쓰세요.
+예시 화면은 로그인 화면이 없어서 첫 번째 학생 데모 계정으로 자동 로그인합니다. (`backend.ts` 의 `demoLogin`) 실제 화면에서는 그 부분을 지우고 로그인 토큰을 쓰세요.
 
 **담당자 2 (백엔드)** — AI 서버는 API 명세의 제안대로 만들었습니다. 주소는 `http://localhost:8001`, 응답 형식은 `docs/ai-api.md` 에 있습니다.
 실제 백엔드를 켠 뒤 아래 `e2e_test.py` 를 돌리면 명세와 다른 부분을 바로 찾을 수 있습니다.
@@ -98,7 +105,7 @@ AI 가 `mock` 모드면 일부러 실패합니다. 연결만 먼저 확인하려
 | 0:00~0:30 | 백엔드 명세의 확인 항목 합의, 담당자 1 에게 `src/ai/` 전달 |
 | 0:30~1:30 | API 키 연결, 시연할 실제 물품 5개를 찍어 결과 확인, 필요하면 `ai_service.py` 의 프롬프트 수정 |
 | 1:30~4:00 | 백엔드 기능이 나올 때마다 `e2e_test.py` 로 점검, 등록 화면 연결 지원 |
-| 4:00~5:00 | 자연어 검색을 화면에 연결 (앞 단계가 끝났을 때만) |
+| 4:00~5:00 | 문장·사진 검색창을 실제 검색 화면에 연결 (앞 단계가 끝났을 때만) |
 | 5:00~6:00 | 새 기능 중단, 데이터 초기화, 시연 순서대로 3회 반복 |
 
 시연에는 배경이 단순하고 물품이 하나만 나온 사진을 쓰고, 인터넷이 끊길 때를 대비해 성공한 화면을 녹화해 두세요.

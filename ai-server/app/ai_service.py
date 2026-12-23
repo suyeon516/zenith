@@ -74,7 +74,7 @@ def analyze_image(jpeg: bytes, model: str) -> ItemDraft:
     }
     text_part = {"type": "text", "text": "이 물품의 등록 초안을 작성해 주세요."}
     draft = _ask(model, IMAGE_PROMPT, [image_part, text_part], ItemDraft)
-    if not (draft.recognized and draft.name.strip()):
+    if not (draft.recognized and draft.name.strip() and draft.keyword.strip()):
         # 일부만 채워진 애매한 답은 '인식 실패'로 통일해 화면 처리를 단순하게 합니다.
         return NOT_RECOGNIZED
     return draft

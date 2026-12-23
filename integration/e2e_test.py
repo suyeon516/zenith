@@ -104,6 +104,14 @@ def main():
     assert all(i["category"] == "EVENT" for i in only_event), only_event
     step("5. 통합 검색에 학교와 학생 물품이 함께 나오고 카테고리 필터가 동작한다")
 
+    # 사진 검색: 짧은 검색어로 먼저 찾고, 없으면 같은 카테고리로 넓힙니다. (AiSearchBox 와 같은 순서)
+    for query in ({"keyword": draft["keyword"]}, {"category": draft["category"]}):
+        photo_found = call("GET", "/api/items", params=query)
+        if photo_found:
+            break
+    assert item["id"] in [i["id"] for i in photo_found], f"사진 검색어 '{draft['keyword']}' 로 방금 등록한 물품을 찾지 못했습니다."
+    step(f"   사진 검색: '{draft['keyword']}' 로 같은 물품을 찾았다")
+
     assert call("GET", f"/api/items/{item['id']}")["name"] == item["name"]
     step("6. 로그인 없이 상세 정보를 조회했다")
 

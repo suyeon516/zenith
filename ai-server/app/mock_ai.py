@@ -13,6 +13,7 @@ def analyze_image(filename: str) -> ItemDraft:
         recognized=True,
         name="공학용 계산기",
         category="ELECTRONICS",
+        keyword="계산기",
         brand=None,
         modelName=None,
         description="[연습용 응답] 숫자판과 함수 버튼이 있는 공학용 계산기입니다.",

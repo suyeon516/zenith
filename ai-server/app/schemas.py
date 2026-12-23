@@ -23,7 +23,7 @@ SourceType = Literal["SCHOOL", "STUDENT"]
 
 
 class ItemDraft(BaseModel):
-    """사진에서 뽑아낸 물품 등록 초안. 사용자가 확인·수정한 뒤 저장합니다."""
+    """사진에서 뽑아낸 물품 정보. 등록 양식을 채우거나(name 등) 사진으로 검색할 때(keyword) 씁니다."""
 
     recognized: bool = Field(description="사진에서 등록할 물품을 하나로 특정할 수 있으면 true")
     name: str = Field(
@@ -33,12 +33,17 @@ class ItemDraft(BaseModel):
     description: str = Field(
         description="물품 설명 초안. 한국어 1~2문장. recognized 가 false 면 빈 문자열"
     )
+    keyword: str = Field(
+        description="같은 물품을 검색할 때 쓸 가장 짧은 일반 명사 하나. 색상, 브랜드, 용도, 규격은 뺍니다. "
+        "예: 텀블러, 계산기, 노트북. 책이면 과목이나 제목의 핵심 단어. 예: 자료구조. "
+        "recognized 가 false 면 빈 문자열"
+    )
     brand: str | None = Field(description="로고나 글자로 확인되는 브랜드. 확인되지 않으면 null")
     modelName: str | None = Field(description="글자로 확인되는 모델명. 확인되지 않으면 null")
 
 
 NOT_RECOGNIZED = ItemDraft(
-    recognized=False, name="", category="ETC", description="", brand=None, modelName=None
+    recognized=False, name="", category="ETC", description="", keyword="", brand=None, modelName=None
 )
 
 

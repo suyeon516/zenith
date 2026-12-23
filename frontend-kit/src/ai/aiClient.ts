@@ -24,11 +24,13 @@ export type TradeType = keyof typeof TRADE_TYPES;
 
 /** name, category, description 은 POST /api/items 의 필드 이름과 같습니다. */
 export interface ImageAnalysis {
-  /** false 면 name 과 description 은 빈 문자열, category 는 ETC 입니다. */
+  /** false 면 name, description, keyword 는 빈 문자열, category 는 ETC 입니다. */
   recognized: boolean;
   name: string;
   category: Category;
   description: string;
+  /** 사진으로 검색할 때 쓰는 짧은 검색어. 예: 텀블러 */
+  keyword: string;
   brand: string | null;
   modelName: string | null;
   mode: "live" | "mock";
@@ -86,4 +88,11 @@ export function toItemQuery(c: SearchConditions): string {
   if (c.rentableOnly) q.set("rentableOnly", "true");
   if (c.sort) q.set("sort", c.sort);
   return q.toString();
+}
+
+/** 사진 분석 결과를 검색 쿼리로 바꿉니다. 이름으로 먼저 찾고, 없으면 같은 카테고리로 찾습니다. */
+export function toPhotoQueries(a: ImageAnalysis): string[] {
+  const queries = [new URLSearchParams({ keyword: a.keyword }).toString()];
+  if (a.category !== "ETC") queries.push(new URLSearchParams({ category: a.category }).toString());
+  return queries;
 }
