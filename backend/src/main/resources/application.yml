@@ -1,0 +1,30 @@
+# 기본 설정: DB 설치 없이 H2 메모리 DB로 실행된다. 서버를 재시작하면 시연 데이터로 초기화된다.
+spring:
+  application:
+    name: campusloop
+  datasource:
+    url: jdbc:h2:mem:campusloop;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: create
+  h2:
+    console:
+      enabled: true
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+
+server:
+  port: 8080
+  tomcat:
+    max-swallow-size: 50MB  # 10MB를 넘는 사진을 올려도 연결이 끊기지 않고 오류 메시지가 전달되게 한다
+
+app:
+  seed: true                # 시연용 계정·물품을 자동으로 넣을지 여부
+  upload-dir: uploads       # 업로드한 사진이 저장되는 폴더
+  # 프론트엔드 주소. 배포하면 환경변수 APP_CORS_ORIGINS로 바꾼다. (쉼표로 여러 개)
+  cors-origins: "http://localhost:*,http://127.0.0.1:*"

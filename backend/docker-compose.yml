@@ -1,0 +1,15 @@
+# PostgreSQL을 쓰고 싶을 때만 실행한다. 기본 실행(H2)에는 필요 없다.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: campusloop
+      POSTGRES_USER: campusloop
+      POSTGRES_PASSWORD: campusloop
+    ports:
+      - "5432:5432"
+    volumes:
+      - campusloop-db:/var/lib/postgresql/data
+
+volumes:
+  campusloop-db:
