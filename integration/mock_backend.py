@@ -1,7 +1,7 @@
 """연습용 백엔드. 실제 백엔드를 켤 수 없을 때 화면 개발과 통합 테스트에 씁니다.
 
 백엔드 담당자의 'CampusLoop API 명세'(2026-12-23)를 메모리에서만 흉내 냅니다.
-시연에 필요한 것만 있고, 물품 수정·삭제, 로그아웃, GET /api/codes 는 없습니다.
+시연에 필요한 것만 있고, 물품 수정·삭제, 프로필 수정, 채팅, 로그아웃, GET /api/codes 는 없습니다.
 실제 백엔드가 기준이며, 서버를 끄면 데이터가 초기화됩니다.
 """
 
@@ -45,6 +45,7 @@ class ItemIn(BaseModel):
     availableTo: date | None = None
     imageUrl: str | None = Field(default=None, max_length=500)
     location: str | None = Field(default=None, max_length=100)
+    showRealName: bool = False
 
 
 class StatusIn(BaseModel):
@@ -93,8 +94,9 @@ async def current_user(authorization: Annotated[str, Header()] = "") -> dict:
 User = Annotated[dict, Depends(current_user)]
 
 
-def brief(user_id: int) -> dict:
-    return {"id": user_id, "nickname": users[user_id]["nickname"]}
+def owner_view(item: dict) -> dict:
+    owner = users[item["ownerId"]]
+    return {"id": owner["id"], "nickname": owner["realName"] if item["showRealName"] else owner["nickname"]}
 
 
 def now() -> str:
@@ -113,8 +115,8 @@ def item_view(item: dict) -> dict:
         item["tradeType"] in RENTAL_TYPES and item["status"] == "AVAILABLE" and available > 0 and in_period
     )
     return {
-        **{k: v for k, v in item.items() if k != "ownerId"},
-        "owner": brief(item["ownerId"]), "reservedQuantity": reserved, "rentedQuantity": rented,
+        **{k: v for k, v in item.items() if k not in ("ownerId", "showRealName")},
+        "owner": owner_view(item), "reservedQuantity": reserved, "rentedQuantity": rented,
         "availableQuantity": available, "rentable": rentable,
     }
 
@@ -126,7 +128,7 @@ def rental_view(r: dict) -> dict:
         **{k: v for k, v in r.items() if k not in ("itemId", "borrowerId")},
         "overdue": r["status"] == "RENTED" and r["endDate"] < str(date.today()),
         "item": {k: item[k] for k in ("id", "name", "imageUrl", "sourceType", "tradeType")},
-        "owner": brief(item["ownerId"]), "borrower": brief(r["borrowerId"]),
+        "owner": owner_view(item), "borrower": {"id": r["borrowerId"], "realName": users[r["borrowerId"]]["realName"]},
         "totalPrice": item["price"] * days * r["quantity"],
     }
 
@@ -160,6 +162,8 @@ def add_item(body: ItemIn, owner: dict) -> dict:
         raise ApiError(400, "INVALID_REQUEST", "가격을 입력해 주세요.")
     if is_rent and body.availableFrom and body.availableTo and body.availableTo < body.availableFrom:
         raise ApiError(400, "INVALID_REQUEST", "대여 가능 기간을 확인해 주세요.")
+    if body.showRealName and owner["realName"] is None:
+        raise ApiError(400, "INVALID_REQUEST", "확인된 실명이 없어 닉네임으로만 등록할 수 있습니다.")
     item = {
         **body.model_dump(mode="json"), "id": len(items) + 1, "ownerId": owner["id"],
         "sourceType": "SCHOOL" if is_school else "STUDENT", "status": "AVAILABLE",
@@ -179,7 +183,7 @@ for row in SEED["items"]:
 # 핸들러를 모두 async 로 두면 요청이 한 번에 하나씩 처리되어 수량 계산이 꼬이지 않습니다.
 @app.get("/api/auth/demo-users")
 async def demo_users():
-    return list(users.values())
+    return [{k: u[k] for k in ("id", "email", "nickname", "role")} for u in users.values()]
 
 
 @app.post("/api/auth/demo-login")

@@ -1,11 +1,11 @@
 import { useCallback, useState } from "react";
-import { errorText, post, type Item } from "./backend";
+import { errorText, post, type Item, type User } from "./backend";
 import { periodText, toDateText } from "./format";
 import { Icon } from "./icons";
 import { go, Sheet } from "./ui";
 
 /** 날짜는 모두 2026-12-28 형식이라 글자 그대로 비교해도 앞뒤 순서가 맞습니다. */
-export function RentalSheet({ item }: { item: Item }) {
+export function RentalSheet({ item, me }: { item: Item; me: User }) {
   const today = toDateText(new Date());
   const first = item.availableFrom && item.availableFrom > today ? item.availableFrom : today;
   const last = item.availableTo;
@@ -119,6 +119,9 @@ export function RentalSheet({ item }: { item: Item }) {
         <span>총 대여 기간</span>
         <strong>{end ? `${countDays(start, end)}일` : "-"}</strong>
       </div>
+      <p className="note">
+        도난을 막기 위해 물품 주인에게 내 실명{me.realName && `(${me.realName})`}이 보입니다.
+      </p>
       {error && (
         <p className="error" role="alert">
           {error}

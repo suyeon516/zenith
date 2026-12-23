@@ -136,6 +136,7 @@ button:disabled {
   background: var(--bg);
 }
 .bottom-tabs a {
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -144,7 +145,23 @@ button:disabled {
   min-width: 0;
   padding: 16px 0;
   color: var(--text-sub);
+  font: var(--small);
   white-space: nowrap;
+}
+.bottom-tabs .unread {
+  position: absolute;
+  top: 10px;
+  left: calc(50% + 6px);
+}
+.unread {
+  flex: none;
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--danger);
+  color: var(--on-primary);
+  font: var(--small-medium);
+  text-align: center;
 }
 .bottom-tabs a[aria-current] {
   color: var(--primary);
@@ -548,6 +565,7 @@ button:disabled {
 /* 4 대여 신청 */
 .sheet-layer {
   position: absolute;
+  z-index: 1; /* 아래 메뉴보다 위에 보이게 합니다 */
   inset: 0;
   display: flex;
   flex-direction: column;
@@ -736,6 +754,14 @@ button:disabled {
   min-width: 0;
   font: var(--body-medium);
 }
+.card__chat {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  justify-self: start;
+  color: var(--primary);
+  font: var(--small-medium);
+}
 .card__buttons {
   display: flex;
   gap: 8px;
@@ -758,6 +784,38 @@ button:disabled {
 }
 
 /* 7 채팅 */
+.chat-room {
+  display: flex;
+  align-items: center;
+}
+.chat-room .photo {
+  width: 52px;
+  height: 52px;
+}
+.chat-room > div:nth-child(2) {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.chat-room :is(strong, small, p) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-room :is(small, time) {
+  color: var(--text-sub);
+  font: var(--small);
+}
+.chat-room time {
+  flex: none;
+}
+.chat__error {
+  padding: 8px 16px 0;
+}
+.chat__input button:disabled {
+  opacity: 0.5;
+}
 .chat__item {
   display: flex;
   flex: none;

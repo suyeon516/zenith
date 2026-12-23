@@ -41,6 +41,8 @@ public interface RentalRepository extends JpaRepository<Rental, Long> {
 
     boolean existsByItemIdAndBorrowerIdAndStatus(Long itemId, Long borrowerId, RentalStatus status);
 
+    boolean existsByItemIdAndBorrowerId(Long itemId, Long borrowerId);
+
     /** 물품을 먼저 잠그기 위해, 대여 정보는 불러오지 않고 물품 id만 조회한다. */
     @Query("select r.item.id from Rental r where r.id = :rentalId")
     Optional<Long> findItemId(@Param("rentalId") Long rentalId);

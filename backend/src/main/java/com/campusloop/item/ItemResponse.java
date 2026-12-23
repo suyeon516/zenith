@@ -27,6 +27,7 @@ public record ItemResponse(
         boolean rentable,
         LocalDateTime createdAt) {
 
+    /** nickname은 화면에 보여 줄 이름이다. 등록할 때 실명을 골랐으면 실명이 들어간다. */
     public record Owner(Long id, String nickname) {
     }
 
@@ -40,7 +41,7 @@ public record ItemResponse(
         return new ItemResponse(
                 item.getId(),
                 item.getSourceType(),
-                new Owner(item.getOwner().getId(), item.getOwner().getNickname()),
+                new Owner(item.getOwner().getId(), item.getOwnerName()),
                 item.getName(),
                 item.getDescription(),
                 item.getCategory(),

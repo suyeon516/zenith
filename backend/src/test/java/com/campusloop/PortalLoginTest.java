@@ -7,6 +7,8 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -59,6 +61,8 @@ class PortalLoginTest {
     ObjectMapper objectMapper;
     @Autowired
     UserRepository userRepository;
+    @Autowired
+    Clock clock;
 
     record Result(int status, JsonNode body) {
     }
@@ -94,6 +98,36 @@ class PortalLoginTest {
 
         Result second = portalLogin(" 23010001 ", PASSWORD);
         assertThat(second.body().get("user")).isEqualTo(first.body().get("user"));
+    }
+
+    @Test
+    @DisplayName("포털의 실명을 저장하되 닉네임으로 시작한다. 실명을 확인하지 못한 학생은 빌릴 수 없다")
+    void realName() throws Exception {
+        JsonNode user = portalLogin("23010005", PASSWORD).body().get("user");
+        assertThat(user.get("realName").asText()).isEqualTo("홍길동");
+        assertThat(user.get("nickname").asText()).startsWith("학생");
+
+        User owner = userRepository.save(new User("owner@campusloop.test", "주인", Role.STUDENT));
+        String ownerToken = call("POST", "/api/auth/demo-login", null, Map.of("userId", owner.getId()))
+                .body().get("token").asText();
+        long itemId = call("POST", "/api/items", ownerToken,
+                Map.of("name", "의자", "category", "LIVING", "tradeType", "FREE_RENT")).body().get("id").asLong();
+        String today = LocalDate.now(clock).toString();
+        Map<String, Object> rental = Map.of("itemId", itemId, "startDate", today, "endDate", today);
+
+        userInfoBody = "{\"dm_UserInfo\":{\"INTG_USR_NO\":\"23010006\",\"RUNNING_SEJONG\":\"x\"}}";
+        Result unnamed = portalLogin("23010006", PASSWORD);
+        assertThat(unnamed.status()).isEqualTo(200);
+        assertThat(unnamed.body().get("user").get("realName").isNull()).isTrue();
+        assertError(call("POST", "/api/rentals", unnamed.body().get("token").asText(), rental), 403, "FORBIDDEN");
+
+        // 다음 로그인에서 이름이 확인되면 같은 계정에 채워지고 빌릴 수 있다.
+        userInfoBody = null;
+        Result named = portalLogin("23010006", PASSWORD);
+        assertThat(named.body().get("user").get("id")).isEqualTo(unnamed.body().get("user").get("id"));
+        Result rented = call("POST", "/api/rentals", named.body().get("token").asText(), rental);
+        assertThat(rented.status()).as("응답: %s", rented.body()).isEqualTo(201);
+        assertThat(rented.body().get("borrower").get("realName").asText()).isEqualTo("홍길동");
     }
 
     @Test
@@ -178,7 +212,7 @@ class PortalLoginTest {
             server.createContext("/main/sys/UserInfo/initUserInfo.do", exchange -> {
                 String studentNo = cookie(exchange, "JSESSIONID");
                 String body = studentNo == null ? LOGGED_OUT
-                        : "{\"dm_UserInfo\":{\"INTG_USR_NO\":\"" + studentNo + "\",\"RUNNING_SEJONG\":\"x\"}}";
+                        : "{\"dm_UserInfo\":{\"INTG_USR_NO\":\"" + studentNo + "\",\"INTG_USR_NM\":\"홍길동\",\"RUNNING_SEJONG\":\"x\"}}";
                 respond(exchange, userInfoBody == null ? body : userInfoBody);
             });
             server.start();

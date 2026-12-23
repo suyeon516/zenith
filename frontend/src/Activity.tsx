@@ -11,6 +11,7 @@ import {
   type User,
 } from "./backend";
 import { priceText, shortDate } from "./format";
+import { Icon } from "./icons";
 import { go, Segments, TopBar } from "./ui";
 
 const TABS = [
@@ -51,6 +52,9 @@ const ACTIONS: Record<"received" | "sent", Partial<Record<RentalStatus, Action[]
   },
   sent: { PENDING: [CANCEL], RESERVED: [CANCEL] },
 };
+
+/** 약속을 잡아야 하는 상태에서만 채팅으로 바로 가는 링크를 보여 줍니다. */
+const CHATTING: RentalStatus[] = ["PENDING", "RESERVED", "RENTED"];
 
 export function Activity({ path, me }: { path: string | undefined; me: User }) {
   // 대여 신청은 학생만 할 수 있어서 기관 담당자에게는 '보낸 신청'이 없습니다.
@@ -110,9 +114,15 @@ function Rentals({ side }: { side: "received" | "sent" }) {
             <span className={`status is-${rental.status}`}>{RENTAL_STATUS[rental.status]}</span>
           </header>
           <p className="note">
-            {side === "sent" ? rental.owner.nickname : `${rental.borrower.nickname} 님`} · {shortDate(rental.startDate)} ~{" "}
+            {side === "sent" ? rental.owner.nickname : `${rental.borrower.realName ?? "실명 미확인"} 님`} · {shortDate(rental.startDate)} ~{" "}
             {shortDate(rental.endDate)}
           </p>
+          {CHATTING.includes(rental.status) && (
+            <a className="card__chat" href={`#/chats/${rental.item.id}/${rental.borrower.id}`}>
+              <Icon name="chat" size={16} />
+              채팅하기
+            </a>
+          )}
           {ACTIONS[side][rental.status] && (
             <div className="card__buttons">
               {ACTIONS[side][rental.status]?.map(({ action, label, look }) => (

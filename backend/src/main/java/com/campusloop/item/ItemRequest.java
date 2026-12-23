@@ -39,5 +39,8 @@ public record ItemRequest(
         String imageUrl,
 
         @Size(max = 100, message = "장소는 100자 이하로 입력해 주세요.")
-        String location) {
+        String location,
+
+        /** true면 등록자를 닉네임 대신 실명으로 보여 준다. 비우면 닉네임 */
+        Boolean showRealName) {
 }
