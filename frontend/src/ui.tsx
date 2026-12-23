@@ -9,11 +9,36 @@ export function go(path: string) {
   window.location.hash = path;
 }
 
+/** 지금 화면을 방문 기록에 남기지 않고 다른 화면으로 바꿉니다. */
+export function replace(path: string) {
+  window.history.replaceState(window.history.state ?? { inApp: false }, "", `#${path}`);
+  window.dispatchEvent(new HashChangeEvent("hashchange"));
+}
+
+// 앱 안에서 옮겨 온 화면을 표시해 둡니다. 표시가 없으면 주소로 바로 들어온 첫 화면입니다.
+window.addEventListener("hashchange", () => {
+  if (!window.history.state) window.history.replaceState({ inApp: true }, "");
+});
+
+/** 바로 이전 화면으로 갑니다. 이전 화면이 없으면 fallback 으로 갑니다. */
+export function goBack(fallback: string) {
+  if (window.history.state?.inApp) window.history.back();
+  else replace(fallback);
+}
+
+/** back 은 이전 화면이 없을 때 갈 곳입니다. */
 export function TopBar({ title, back }: { title: string; back?: string }) {
   return (
     <header className="top-bar">
       {back && (
-        <a href={`#${back}`} aria-label="뒤로">
+        <a
+          href={`#${back}`}
+          aria-label="뒤로"
+          onClick={(e) => {
+            e.preventDefault();
+            goBack(back);
+          }}
+        >
           <Icon name="back" />
         </a>
       )}

@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { errorText, post, type Item, type User } from "./backend";
 import { periodText, toDateText } from "./format";
 import { Icon } from "./icons";
-import { go, Sheet } from "./ui";
+import { go, goBack, Sheet } from "./ui";
 
 /** 날짜는 모두 2026-12-28 형식이라 글자 그대로 비교해도 앞뒤 순서가 맞습니다. */
 export function RentalSheet({ item, me }: { item: Item; me: User }) {
@@ -15,7 +15,7 @@ export function RentalSheet({ item, me }: { item: Item; me: User }) {
   const [month, setMonth] = useState(first.slice(0, 7));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const close = useCallback(() => go(`/items/${item.id}`), [item.id]);
+  const close = useCallback(() => goBack(`/items/${item.id}`), [item.id]);
 
   /** 첫 번째는 시작일, 두 번째는 반납일입니다. 둘 다 고른 뒤 누르면 처음부터 다시 고릅니다. */
   function pick(date: string) {

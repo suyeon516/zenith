@@ -3,7 +3,7 @@ import { AiImageAutofill } from "./ai/AiImageAutofill";
 import { CATEGORIES, TRADE_TYPES, type Category, type ImageAnalysis, type TradeType } from "./ai/aiClient";
 import { errorText, post, type Item, type User } from "./backend";
 import { Icon } from "./icons";
-import { Chip, go, Segments, TopBar } from "./ui";
+import { Chip, replace, Segments, TopBar } from "./ui";
 
 const EMPTY = {
   name: "",
@@ -83,7 +83,7 @@ export function ItemForm({ me }: { me: User }) {
         showRealName: form.ownerName === "REAL",
         imageUrl,
       });
-      go(`/items/${item.id}`);
+      replace(`/items/${item.id}`); // 뒤로 가기로 빈 등록 화면에 돌아오지 않게 합니다.
     } catch (err) {
       setNotice(errorText(err));
       setSaving(false);
