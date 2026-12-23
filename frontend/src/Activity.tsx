@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
 import { TRADE_TYPES } from "./ai/aiClient";
-import { call, changeRental, errorText, type Item, type Rental, type RentalAction, type RentalStatus } from "./backend";
+import {
+  call,
+  changeRental,
+  errorText,
+  type Item,
+  type Rental,
+  type RentalAction,
+  type RentalStatus,
+  type User,
+} from "./backend";
 import { priceText, shortDate } from "./format";
 import { go, Segments, TopBar } from "./ui";
 
@@ -43,13 +52,15 @@ const ACTIONS: Record<"received" | "sent", Partial<Record<RentalStatus, Action[]
   sent: { PENDING: [CANCEL], RESERVED: [CANCEL] },
 };
 
-export function Activity({ path }: { path: string | undefined }) {
-  const tab: Tab = TABS.find(([value]) => value === path)?.[0] ?? "received";
+export function Activity({ path, me }: { path: string | undefined; me: User }) {
+  // 대여 신청은 학생만 할 수 있어서 기관 담당자에게는 '보낸 신청'이 없습니다.
+  const tabs = TABS.filter(([value]) => me.role === "STUDENT" || value !== "sent");
+  const tab: Tab = tabs.find(([value]) => value === path)?.[0] ?? "received";
   return (
     <div className="screen">
       <TopBar title="내 활동" />
       <div className="scroll activity">
-        <Segments options={TABS} value={tab} onChange={(next) => go(`/activity/${next}`)} />
+        <Segments options={tabs} value={tab} onChange={(next) => go(`/activity/${next}`)} />
         {tab === "items" ? <MyItems /> : <Rentals key={tab} side={tab} />}
       </div>
     </div>
@@ -148,6 +159,7 @@ function MyItems() {
           <p className="note">
             {TRADE_TYPES[item.tradeType]}
             {item.price > 0 && ` · ${priceText(item)}`}
+            {item.sourceType === "SCHOOL" && ` · ${item.totalQuantity}개 중 ${item.availableQuantity}개 대여 가능`}
           </p>
         </a>
       ))}
