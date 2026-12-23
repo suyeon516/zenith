@@ -6,7 +6,7 @@
   src: url("./assets/PretendardVariable.woff2") format("woff2");
 }
 :root {
-  --primary: #3b6e1d;
+  --primary: #82dc28;
   --on-primary: #ffffff;
   --bg: #ffffff;
   --surface: #f3f4f6;
@@ -145,6 +145,7 @@ button:disabled {
   min-width: 0;
   padding: 16px 0;
   color: var(--text-sub);
+  font: var(--small-medium);
   white-space: nowrap;
 }
 .bottom-tabs .unread {
@@ -816,7 +817,7 @@ button:disabled {
   padding: 12px 14px 12px 40px;
   border-radius: 12px;
   background: var(--surface) url("./assets/sparkles.svg") 14px center no-repeat;
-  color: var(--primary);
+  color: var(--text-sub);
   font: var(--small-medium);
 }
 .register .ai-autofill__status.is-error {
