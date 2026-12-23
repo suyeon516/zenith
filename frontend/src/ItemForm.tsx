@@ -3,7 +3,7 @@ import { AiImageAutofill } from "./ai/AiImageAutofill";
 import { CATEGORIES, TRADE_TYPES, type Category, type ImageAnalysis, type TradeType } from "./ai/aiClient";
 import { errorText, post, type Item, type User } from "./backend";
 import { Icon } from "./icons";
-import { Chip, go, TopBar } from "./ui";
+import { Chip, go, Segments, TopBar } from "./ui";
 
 const EMPTY = {
   name: "",
@@ -15,8 +15,14 @@ const EMPTY = {
   availableFrom: "",
   availableTo: "",
   location: "",
+  ownerName: "NICKNAME" as "NICKNAME" | "REAL",
 };
 type Form = typeof EMPTY;
+
+const OWNER_NAMES = [
+  ["NICKNAME", "닉네임"],
+  ["REAL", "실명"],
+] as const;
 
 /** 물품 등록. 사진을 고르면 AI 가 물품명, 카테고리, 설명을 채웁니다. */
 export function ItemForm({ me }: { me: User }) {
@@ -74,6 +80,7 @@ export function ItemForm({ me }: { me: User }) {
         availableFrom: (isRent && form.availableFrom) || null,
         availableTo: (isRent && form.availableTo) || null,
         location: form.location.trim() || null,
+        showRealName: form.ownerName === "REAL",
         imageUrl,
       });
       go(`/items/${item.id}`);
@@ -172,6 +179,15 @@ export function ItemForm({ me }: { me: User }) {
             onChange={(e) => change("description", e.target.value)}
           />
         </Field>
+        {me.realName && (
+          <div className="field">
+            <span>등록자 이름</span>
+            <Segments options={OWNER_NAMES} value={form.ownerName} onChange={(name) => change("ownerName", name)} />
+            <p className="note">
+              이 물품에는 "{form.ownerName === "REAL" ? me.realName : me.nickname}"(으)로 보입니다.
+            </p>
+          </div>
+        )}
         {notice && (
           <p className="error" role="alert">
             {notice}

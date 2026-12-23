@@ -62,7 +62,7 @@ export function ItemDetail({ item, me, renting }: { item: Item; me: User; rentin
           </div>
         )}
       </div>
-      {renting && canRent && <RentalSheet item={item} />}
+      {renting && canRent && <RentalSheet item={item} me={me} />}
     </>
   );
 }
