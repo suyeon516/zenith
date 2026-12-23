@@ -16,8 +16,8 @@ from PIL import Image
 from app import ai_service, main
 
 DRAFT = {
-    "recognized": True, "itemName": "카시오 공학용 계산기", "category": "ELECTRONICS",
-    "brand": "CASIO", "modelName": "fx-570", "description": "공학용 계산기입니다.",
+    "recognized": True, "name": "카시오 공학용 계산기", "category": "ELECTRONICS",
+    "description": "공학용 계산기입니다.", "brand": "CASIO", "modelName": "fx-570",
 }
 client = TestClient(main.app)
 
@@ -29,7 +29,7 @@ def photo(size=(3000, 1500), fmt="JPEG", **save) -> bytes:
 
 
 def upload(data: bytes, name="item.jpg"):
-    return client.post("/ai/analyze-image", files={"image": (name, data)})
+    return client.post("/ai/analyze-image", files={"file": (name, data)})
 
 
 def reply_with(payload, status="completed"):
@@ -110,9 +110,10 @@ def test_gps_metadata_is_removed_and_photo_is_rotated(live):
 
 
 def test_partial_answer_becomes_not_recognized(live):
-    live(reply_with({**DRAFT, "category": None}))
+    live(reply_with({**DRAFT, "name": " "}))
     body = upload(photo()).json()
-    assert body["recognized"] is False and body["itemName"] is None
+    # 백엔드 명세에 따라 인식하지 못해도 category 는 항상 정해진 코드 중 하나입니다.
+    assert (body["recognized"], body["name"], body["category"]) == (False, "", "ETC")
 
 
 @pytest.mark.parametrize("data", [b"not an image", photo()[:200]])
@@ -189,10 +190,14 @@ def test_timeout_is_not_retried(live):
 
 def test_parse_search(live):
     conditions = {
-        "keyword": "노트북", "category": None, "tradeType": ["FREE_RENT", "PAID_RENT"],
-        "sourceType": None, "maxPrice": None, "rentalDays": 1,
+        "keyword": "노트북", "category": None, "tradeType": None, "sourceType": None,
+        "maxPrice": None, "rentableOnly": True, "sort": None, "rentalDays": 1,
     }
     live(reply_with(conditions))
     res = client.post("/ai/parse-search", json={"query": "하루 정도 빌릴 수 있는 노트북 찾아줘"})
     assert res.json() == {**conditions, "mode": "live"}
     assert client.post("/ai/parse-search", json={"query": ""}).status_code == 400
+
+    live(reply_with({**conditions, "category": "ELECTRONICS"}))
+    res = client.post("/ai/parse-search", json={"query": "노트북"})
+    assert res.json()["category"] is None  # 물품 이름이 있으면 카테고리로 좁히지 않습니다.

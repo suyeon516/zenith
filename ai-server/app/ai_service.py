@@ -12,7 +12,7 @@ from google.genai._interactions_errors import APIError, APITimeoutError
 from pydantic import BaseModel, ValidationError
 
 from .errors import AppError
-from .schemas import ItemDraft, SearchConditions
+from .schemas import NOT_RECOGNIZED, ItemDraft, SearchConditions
 
 log = logging.getLogger("campusloop.ai")
 
@@ -34,9 +34,11 @@ SEARCH_PROMPT = """\
 대학 캠퍼스 물품 공유 서비스의 검색 문장을 검색 조건으로 바꿉니다.
 문장에 드러난 조건만 채우고, 없는 조건은 null 이나 빈 배열로 둡니다.
 
-- 빌리려는 문장이면 tradeType 은 FREE_RENT 와 PAID_RENT, 무료로 빌리려면 FREE_RENT 만 넣습니다.
-- 공짜로 받으려면 FREE, 사려면 SALE 을 넣습니다.
-- 사든 빌리든 상관없이 무료이기만 하면 FREE 와 FREE_RENT 를 넣습니다.
+- 빌리려는 문장이면 rentableOnly 를 true 로 하고 tradeType 은 null 로 둡니다.
+  무료로 빌리려면 tradeType 을 FREE_RENT 로, 돈을 내고 빌리는 것만 원하면 PAID_RENT 로 합니다.
+  '만원 이하로 빌릴래'처럼 가격 상한만 말했으면 무료 대여도 해당하므로 tradeType 은 null 입니다.
+- 공짜로 받아서 가지려면 tradeType 을 FREE 로, 사려면 SALE 로 합니다.
+- 받든 빌리든 상관없이 무료이기만 하면 tradeType 은 null, maxPrice 는 0 으로 합니다.
 - 기간은 일수로 바꿉니다. 하루는 1, 일주일은 7, 한 달은 30 입니다.
 
 카테고리: ELECTRONICS 전자기기, BOOK 도서·교재, STATIONERY 문구·학용품, LIVING 생활용품,
@@ -72,17 +74,18 @@ def analyze_image(jpeg: bytes, model: str) -> ItemDraft:
     }
     text_part = {"type": "text", "text": "이 물품의 등록 초안을 작성해 주세요."}
     draft = _ask(model, IMAGE_PROMPT, [image_part, text_part], ItemDraft)
-    if not (draft.recognized and draft.itemName and draft.category):
+    if not (draft.recognized and draft.name.strip()):
         # 일부만 채워진 애매한 답은 '인식 실패'로 통일해 화면 처리를 단순하게 합니다.
-        return ItemDraft(
-            recognized=False, itemName=None, category=None,
-            brand=None, modelName=None, description=None,
-        )
+        return NOT_RECOGNIZED
     return draft
 
 
 def parse_search(query: str, model: str) -> SearchConditions:
-    return _ask(model, SEARCH_PROMPT, [{"type": "text", "text": query}], SearchConditions)
+    conditions = _ask(model, SEARCH_PROMPT, [{"type": "text", "text": query}], SearchConditions)
+    if conditions.keyword:
+        # 물품 이름이 있으면 카테고리는 뺍니다. 다른 카테고리로 등록된 물품을 놓치지 않기 위해서입니다.
+        conditions.category = None
+    return conditions
 
 
 def _ask(model: str, system: str, content: list[dict], output: type[T]) -> T:

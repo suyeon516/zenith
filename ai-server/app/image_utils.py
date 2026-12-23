@@ -21,7 +21,7 @@ def to_small_jpeg(raw: bytes) -> bytes:
         raise AppError(413, "IMAGE_TOO_LARGE", "사진은 10MB 이하만 올릴 수 있습니다.")
 
     try:
-        with Image.open(io.BytesIO(raw), formats=["JPEG", "PNG", "WEBP", "GIF"]) as opened:
+        with Image.open(io.BytesIO(raw), formats=["JPEG", "PNG", "WEBP"]) as opened:
             image = ImageOps.exif_transpose(opened).convert("RGB")
     except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
         raise AppError(

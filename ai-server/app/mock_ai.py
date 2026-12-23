@@ -3,18 +3,15 @@
 API 키 없이 화면을 연결해 보기 위한 용도이며, 응답의 mode 가 "mock" 으로 표시됩니다.
 """
 
-from .schemas import ItemDraft, SearchConditions
+from .schemas import NOT_RECOGNIZED, ItemDraft, SearchConditions
 
 
 def analyze_image(filename: str) -> ItemDraft:
     if "unknown" in filename.lower():  # 인식 실패 화면을 확인하고 싶을 때 쓰는 파일 이름
-        return ItemDraft(
-            recognized=False, itemName=None, category=None,
-            brand=None, modelName=None, description=None,
-        )
+        return NOT_RECOGNIZED
     return ItemDraft(
         recognized=True,
-        itemName="공학용 계산기",
+        name="공학용 계산기",
         category="ELECTRONICS",
         brand=None,
         modelName=None,
@@ -23,12 +20,13 @@ def analyze_image(filename: str) -> ItemDraft:
 
 
 def parse_search(query: str) -> SearchConditions:
-    renting = any(word in query for word in ("빌", "대여"))
     return SearchConditions(
-        keyword=next((w for w in ("노트북", "계산기", "우산", "텐트") if w in query), None),
+        keyword=next((w for w in ("노트북", "계산기", "우산", "천막") if w in query), None),
         category=None,
-        tradeType=["FREE_RENT", "PAID_RENT"] if renting else [],
+        tradeType=None,
         sourceType=None,
         maxPrice=None,
+        rentableOnly=any(word in query for word in ("빌", "대여")),
+        sort=None,
         rentalDays=1 if "하루" in query else None,
     )

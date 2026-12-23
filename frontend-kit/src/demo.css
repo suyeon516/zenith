@@ -23,8 +23,25 @@ body {
   font-size: 14px;
   font-weight: 600;
 }
-.item-form > label > :is(input, select, textarea) {
+.item-form fieldset {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.item-form legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.item-form > label > :is(input, select, textarea),
+.item-form fieldset > input {
   width: 100%;
+  min-width: 0;
   padding: 10px 12px;
   border: 1px solid #b9c4bd;
   border-radius: 8px;

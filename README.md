@@ -4,13 +4,13 @@
 
 | 폴더 | 내용 | 누가 쓰나 |
 | --- | --- | --- |
-| `docs/api-contract.md` | 세 명이 처음 30분에 확정할 API 규격 초안 | 모두 |
+| `docs/ai-api.md` | AI 서버 API 규격 (물품·대여는 백엔드 담당자의 API 명세가 기준) | 모두 |
 | `ai-server/` | 사진 → 물품명·카테고리·설명 추출, 자연어 검색 조건 추출 | 담당자 3 |
 | `frontend-kit/src/ai/` | AI 자동 입력 React 컴포넌트. **폴더째 복사해서 사용** | 담당자 1 |
 | `frontend-kit/src/ItemForm.tsx` | 위 컴포넌트를 붙인 등록 화면 예시 | 담당자 1 |
-| `integration/seed.json` | 시연용 계정 4개와 물품 10개 | 담당자 2, 3 |
-| `integration/mock_backend.py` | 실제 백엔드가 나오기 전까지 쓰는 연습용 백엔드 | 담당자 1, 3 |
-| `integration/e2e_test.py` | 시연 시나리오 8단계 자동 점검 | 담당자 3 |
+| `integration/seed.json` | 연습용 백엔드에 들어 있는 계정 4개와 물품 10개 | 담당자 3 |
+| `integration/mock_backend.py` | 실제 백엔드를 켤 수 없을 때 쓰는 연습용 백엔드 | 담당자 1, 3 |
+| `integration/e2e_test.py` | 시연 시나리오 8단계와 반납까지 자동 점검 | 담당자 3 |
 
 ## 처음 한 번만
 
@@ -39,6 +39,8 @@ npm --prefix frontend-kit install
 npm --prefix frontend-kit run dev
 ```
 
+두 번째는 연습용 백엔드입니다. **실제 백엔드를 켰다면 실행하지 마세요.** 같은 8080 포트를 씁니다.
+
 브라우저에서 http://localhost:5173 을 엽니다. AI 서버는 http://localhost:8001/docs 에서 직접 시험할 수 있습니다.
 
 ## 실제 AI 켜기
@@ -62,14 +64,16 @@ npm --prefix frontend-kit run dev
 **담당자 1 (프론트엔드)** — `frontend-kit/src/ai/` 를 프로젝트의 `src/` 아래로 복사하고 등록 화면에 붙입니다.
 
 ```tsx
-<AiImageAutofill onFile={setFile} onResult={(ai) => { /* ai.itemName, ai.category 로 양식 채우기 */ }} />
+<AiImageAutofill onFile={setFile} onResult={(ai) => { /* ai.name, ai.category, ai.description 으로 양식 채우기 */ }} />
 ```
 
 사용자가 고친 칸을 AI 가 덮어쓰지 않게 하는 방법은 `ItemForm.tsx` 의 `applyAi` 를 참고하세요.
 서버 주소는 환경 변수 `VITE_AI_URL`, `VITE_API_URL` 로 바꿀 수 있습니다.
 
-**담당자 2 (백엔드)** — `docs/api-contract.md` 의 "백엔드" 부분대로 만들고 `seed.json` 을 초기 데이터로 넣습니다.
-`http://localhost:5173` 에 대한 CORS 허용이 필요합니다. 연습용 백엔드와 같은 8080 포트를 쓰므로 둘 중 하나만 켭니다.
+`ItemForm.tsx` 는 로그인 화면이 없어서 첫 번째 학생 데모 계정으로 자동 로그인합니다. 실제 화면에서는 그 부분을 지우고 로그인 토큰을 쓰세요.
+
+**담당자 2 (백엔드)** — AI 서버는 API 명세의 제안대로 만들었습니다. 주소는 `http://localhost:8001`, 응답 형식은 `docs/ai-api.md` 에 있습니다.
+실제 백엔드를 켠 뒤 아래 `e2e_test.py` 를 돌리면 명세와 다른 부분을 바로 찾을 수 있습니다.
 
 ## 테스트
 
@@ -91,7 +95,7 @@ AI 가 `mock` 모드면 일부러 실패합니다. 연결만 먼저 확인하려
 
 | 시간 | 할 일 |
 | --- | --- |
-| 0:00~0:30 | API 규격 확정, 담당자 1 에게 연습용 백엔드와 `src/ai/` 전달 |
+| 0:00~0:30 | 백엔드 명세의 확인 항목 합의, 담당자 1 에게 `src/ai/` 전달 |
 | 0:30~1:30 | API 키 연결, 시연할 실제 물품 5개를 찍어 결과 확인, 필요하면 `ai_service.py` 의 프롬프트 수정 |
 | 1:30~4:00 | 백엔드 기능이 나올 때마다 `e2e_test.py` 로 점검, 등록 화면 연결 지원 |
 | 4:00~5:00 | 자연어 검색을 화면에 연결 (앞 단계가 끝났을 때만) |

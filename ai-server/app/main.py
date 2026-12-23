@@ -50,10 +50,10 @@ def health():
 
 
 @app.post("/ai/analyze-image", response_model=ImageAnalysisResponse)
-def analyze_image(image: UploadFile):
-    jpeg = to_small_jpeg(image.file.read(MAX_UPLOAD_BYTES + 1))
+def analyze_image(file: UploadFile):
+    jpeg = to_small_jpeg(file.file.read(MAX_UPLOAD_BYTES + 1))
     if AI_MODE == "mock":
-        draft = mock_ai.analyze_image(image.filename or "")
+        draft = mock_ai.analyze_image(file.filename or "")
     else:
         draft = ai_service.analyze_image(jpeg, AI_MODEL)
     return ImageAnalysisResponse(**draft.model_dump(), mode=AI_MODE)

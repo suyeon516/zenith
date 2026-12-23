@@ -1,4 +1,4 @@
-/** AI 서버 호출 모음. 규격은 docs/api-contract.md 의 "AI 서버" 부분과 같습니다. */
+/** AI 서버 호출 모음. 규격은 docs/ai-api.md 와 같습니다. */
 
 export const AI_URL: string = import.meta.env.VITE_AI_URL ?? "http://localhost:8001";
 
@@ -22,22 +22,27 @@ export const TRADE_TYPES = {
 } as const;
 export type TradeType = keyof typeof TRADE_TYPES;
 
+/** name, category, description 은 POST /api/items 의 필드 이름과 같습니다. */
 export interface ImageAnalysis {
+  /** false 면 name 과 description 은 빈 문자열, category 는 ETC 입니다. */
   recognized: boolean;
-  itemName: string | null;
-  category: Category | null;
+  name: string;
+  category: Category;
+  description: string;
   brand: string | null;
   modelName: string | null;
-  description: string | null;
   mode: "live" | "mock";
 }
 
 export interface SearchConditions {
   keyword: string | null;
   category: Category | null;
-  tradeType: TradeType[];
+  tradeType: TradeType | null;
   sourceType: "SCHOOL" | "STUDENT" | null;
   maxPrice: number | null;
+  rentableOnly: boolean;
+  sort: "PRICE_ASC" | "PRICE_DESC" | null;
+  /** 백엔드 검색 조건에는 없습니다. 대여 신청 화면의 기간을 미리 채울 때 쓰세요. */
   rentalDays: number | null;
   mode: "live" | "mock";
 }
@@ -57,7 +62,7 @@ async function request<T>(path: string, init: RequestInit): Promise<T> {
 
 export function analyzeImage(file: File, signal?: AbortSignal): Promise<ImageAnalysis> {
   const form = new FormData();
-  form.append("image", file);
+  form.append("file", file);
   return request("/ai/analyze-image", { method: "POST", body: form, signal });
 }
 
@@ -75,9 +80,10 @@ export function toItemQuery(c: SearchConditions): string {
   const q = new URLSearchParams();
   if (c.keyword) q.set("keyword", c.keyword);
   if (c.category) q.set("category", c.category);
-  c.tradeType.forEach((t) => q.append("tradeType", t));
+  if (c.tradeType) q.set("tradeType", c.tradeType);
   if (c.sourceType) q.set("sourceType", c.sourceType);
   if (c.maxPrice !== null) q.set("maxPrice", String(c.maxPrice));
-  if (c.rentalDays !== null) q.set("rentalDays", String(c.rentalDays));
+  if (c.rentableOnly) q.set("rentableOnly", "true");
+  if (c.sort) q.set("sort", c.sort);
   return q.toString();
 }
