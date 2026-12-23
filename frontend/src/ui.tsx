@@ -24,24 +24,18 @@ export function TopBar({ title, back }: { title: string; back?: string }) {
 
 const TABS: { path: string; label: string; icon: IconName }[] = [
   { path: "/", label: "홈", icon: "house" },
-  { path: "/register", label: "등록", icon: "plus" },
-  { path: "/chats", label: "채팅", icon: "chat" },
+  { path: "/chat", label: "채팅", icon: "chat" },
   { path: "/activity", label: "내 활동", icon: "activity" },
   { path: "/me", label: "마이페이지", icon: "user" },
 ];
 
-export function BottomTabs({ current, unread }: { current: string; unread: number }) {
+export function BottomTabs({ current }: { current: string }) {
   return (
     <nav className="bottom-tabs">
       {TABS.map((tab) => (
         <a key={tab.path} href={`#${tab.path}`} aria-current={tab.path === current ? "page" : undefined}>
           <Icon name={tab.icon} />
           {tab.label}
-          {tab.path === "/chats" && unread > 0 && (
-            <span className="unread" aria-label={`읽지 않은 메시지 ${unread}개`}>
-              {unread}
-            </span>
-          )}
         </a>
       ))}
     </nav>
@@ -82,7 +76,7 @@ const CATEGORY_ICONS: Partial<Record<Category, IconName>> = {
 };
 
 /** 물품 사진. 없으면 종류에 맞는 아이콘을 보여 줍니다. */
-export function Photo({ item, iconSize }: { item: Pick<Item, "imageUrl" | "category">; iconSize: number }) {
+export function Photo({ item, iconSize }: { item: Item; iconSize: number }) {
   return (
     <div className="photo">
       {item.imageUrl ? (

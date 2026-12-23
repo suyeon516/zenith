@@ -1,20 +1,8 @@
-import { StrictMode, useCallback, useEffect, useState } from "react";
+import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Activity } from "./Activity";
-import {
-  call,
-  errorText,
-  getChatRooms,
-  hasToken,
-  logout,
-  setOnExpired,
-  type ChatRoom,
-  type Item,
-  type User,
-} from "./backend";
-import { Chat } from "./Chat";
-import { ChatList } from "./ChatList";
-import { connectChat, useChatUpdates } from "./chatSocket";
+import { call, errorText, hasToken, logout, setOnExpired, type Item, type User } from "./backend";
+import { Chat, ChatTab } from "./Chat";
 import { ItemDetail } from "./ItemDetail";
 import { ItemForm } from "./ItemForm";
 import { ItemSearch } from "./ItemSearch";
@@ -47,60 +35,31 @@ function App() {
 
   return (
     <div className="phone">
-      {me ? <Screens key={me.id} me={me} onChange={setMe} onLogout={leave} /> : !checking && <Login onLogin={login} />}
+      {me ? <Screens key={me.id} me={me} onLogout={leave} /> : !checking && <Login onLogin={login} />}
     </div>
   );
 }
 
-function Screens({ me, onChange, onLogout }: { me: User; onChange: (me: User) => void; onLogout: () => void }) {
+function Screens({ me, onLogout }: { me: User; onLogout: () => void }) {
   const [page = "", id, action] = useHash().split("/").slice(1);
-  const home = !["register", "chats", "activity", "me", "items"].includes(page);
-  const chatting = page === "chats" && id !== undefined;
-  const chats = useChatRooms(`${page}/${id}`);
-  useEffect(connectChat, []); // 로그인한 동안 연결해 둡니다.
+  const home = !["rent", "register", "chat", "activity", "me", "items"].includes(page);
+  const hasTabs = home || ["chat", "activity", "me"].includes(page);
 
   return (
     <>
-      {/* 홈은 숨기기만 해서, 상세 화면에서 돌아와도 검색 결과가 남아 있게 합니다. */}
-      <ItemSearch active={home} />
+      {/* 홈과 대여하기는 숨기기만 해서, 상세 화면에서 돌아와도 검색 결과가 남아 있게 합니다. */}
+      <ItemSearch me={me} view={home ? "home" : page === "rent" ? "list" : null} />
       {page === "register" && <ItemForm me={me} />}
-      {page === "chats" && !chatting && <ChatList {...chats} />}
-      {chatting && <ItemScreens key={`${id}/${action}`} id={id} action="chat" askerId={Number(action)} me={me} />}
+      {page === "chat" && <ChatTab />}
       {page === "activity" && <Activity path={id} me={me} />}
-      {page === "me" && <MyPage me={me} onChange={onChange} onLogout={onLogout} />}
+      {page === "me" && <MyPage me={me} onLogout={onLogout} />}
       {page === "items" && <ItemScreens key={id} id={id} action={action} me={me} />}
-      {page !== "items" && !chatting && (
-        <BottomTabs
-          current={home ? "/" : `/${page}`}
-          unread={(chats.rooms ?? []).reduce((sum, room) => sum + room.unread, 0)}
-        />
-      )}
+      {hasTabs && <BottomTabs current={home ? "/" : `/${page}`} />}
     </>
   );
 }
 
-/** 채팅 목록을 새 메시지 알림이 올 때마다, 그리고 화면(page)을 옮길 때마다 새로 가져옵니다. */
-function useChatRooms(page: string) {
-  const [rooms, setRooms] = useState<ChatRoom[] | null>(null);
-  const [error, setError] = useState("");
-  const load = useCallback(
-    () =>
-      getChatRooms().then(
-        (list) => {
-          setRooms(list);
-          setError("");
-        },
-        (e) => setError(errorText(e)),
-      ),
-    [page],
-  );
-  useChatUpdates(load, 5000);
-  return { rooms, error };
-}
-
-/** askerId 는 채팅 목록에서 들어왔을 때만 있습니다. */
-function ItemScreens(props: { id: string; action: string | undefined; askerId?: number; me: User }) {
-  const { id, action, askerId, me } = props;
+function ItemScreens({ id, action, me }: { id: string; action: string | undefined; me: User }) {
   const [item, setItem] = useState<Item | null>(null);
   const [error, setError] = useState("");
 
@@ -111,14 +70,12 @@ function ItemScreens(props: { id: string; action: string | undefined; askerId?: 
   if (!item) {
     return (
       <div className="screen">
-        <TopBar title={action === "chat" ? "채팅" : "물품 상세"} back={askerId ? "/chats" : "/"} />
+        <TopBar title="물품 상세" back="/" />
         {error && <p className="empty">{error}</p>}
       </div>
     );
   }
-  if (action === "chat") {
-    return <Chat item={item} me={me} askerId={askerId ?? me.id} back={askerId ? "/chats" : `/items/${id}`} />;
-  }
+  if (action === "chat") return <Chat item={item} me={me} />;
   return <ItemDetail item={item} me={me} renting={action === "rent"} />;
 }
 

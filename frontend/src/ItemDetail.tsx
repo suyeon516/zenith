@@ -21,7 +21,7 @@ export function ItemDetail({ item, me, renting }: { item: Item; me: User; rentin
   return (
     <>
       <div className="screen">
-        <TopBar title="물품 상세" back={mine ? "/activity/items" : "/"} />
+        <TopBar title="물품 상세" back={mine ? "/activity/items" : "/rent"} />
         <div className="scroll">
           <div className="detail__photo">
             <Photo item={item} iconSize={88} />
@@ -62,7 +62,7 @@ export function ItemDetail({ item, me, renting }: { item: Item; me: User; rentin
           </div>
         )}
       </div>
-      {renting && canRent && <RentalSheet item={item} me={me} />}
+      {renting && canRent && <RentalSheet item={item} />}
     </>
   );
 }
