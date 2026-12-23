@@ -26,5 +26,7 @@ server:
 app:
   seed: true                # 시연용 계정·물품을 자동으로 넣을지 여부
   upload-dir: uploads       # 업로드한 사진이 저장되는 폴더
+  portal-url: https://portal.sejong.ac.kr   # 포털 로그인을 확인하는 학교 서버
+  sjpt-url: https://sjpt.sejong.ac.kr       # 학번을 조회하는 학사정보시스템
   # 프론트엔드 주소. 배포하면 환경변수 APP_CORS_ORIGINS로 바꾼다. (쉼표로 여러 개)
   cors-origins: "http://localhost:*,http://127.0.0.1:*"
