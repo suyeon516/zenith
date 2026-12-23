@@ -13,8 +13,8 @@ public record RentalResponse(
         RentalStatus status,
         boolean overdue,
         ItemSummary item,
-        Person owner,
-        Person borrower,
+        Owner owner,
+        Borrower borrower,
         int quantity,
         LocalDate startDate,
         LocalDate endDate,
@@ -25,22 +25,25 @@ public record RentalResponse(
     public record ItemSummary(Long id, String name, String imageUrl, SourceType sourceType, TradeType tradeType) {
     }
 
-    public record Person(Long id, String nickname) {
-        static Person from(User user) {
-            return new Person(user.getId(), user.getNickname());
-        }
+    /** nickname은 화면에 보여 줄 이름이다. 등록할 때 실명을 골랐으면 실명이 들어간다. */
+    public record Owner(Long id, String nickname) {
+    }
+
+    /** 빌리는 사람은 도난을 막기 위해 항상 실명으로 알린다. 대여 정보는 물품 주인과 신청한 본인만 볼 수 있다. */
+    public record Borrower(Long id, String realName) {
     }
 
     public static RentalResponse of(Rental rental, LocalDate today) {
         Item item = rental.getItem();
+        User borrower = rental.getBorrower();
         return new RentalResponse(
                 rental.getId(),
                 rental.getStatus(),
                 rental.isOverdue(today),
                 new ItemSummary(item.getId(), item.getName(), item.getImageUrl(),
                         item.getSourceType(), item.getTradeType()),
-                Person.from(item.getOwner()),
-                Person.from(rental.getBorrower()),
+                new Owner(item.getOwner().getId(), item.getOwnerName()),
+                new Borrower(borrower.getId(), borrower.getBorrowerName()),
                 rental.getQuantity(),
                 rental.getStartDate(),
                 rental.getEndDate(),

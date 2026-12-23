@@ -3,6 +3,8 @@ package com.campusloop.item;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+import org.hibernate.annotations.ColumnDefault;
+
 import com.campusloop.user.User;
 
 import jakarta.persistence.Column;
@@ -68,6 +70,11 @@ public class Item {
     @Column(length = 100)
     private String location;
 
+    /** true면 등록자를 닉네임 대신 실명으로 보여 준다. 물품마다 등록할 때 고른다. */
+    @Column(nullable = false)
+    @ColumnDefault("false") // 이미 물품이 들어 있는 DB에도 이 칸을 추가할 수 있게 한다
+    private boolean showRealName;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private ItemStatus status = ItemStatus.AVAILABLE;
@@ -91,7 +98,7 @@ public class Item {
     /** 등록과 수정에서 함께 쓴다. 값 검사는 ItemService에서 끝낸 뒤 호출한다. */
     public void updateDetails(String name, String description, Category category, TradeType tradeType,
                               int price, int totalQuantity, LocalDate availableFrom, LocalDate availableTo,
-                              String imageUrl, String location) {
+                              String imageUrl, String location, boolean showRealName) {
         this.name = name;
         this.description = description;
         this.category = category;
@@ -102,6 +109,7 @@ public class Item {
         this.availableTo = availableTo;
         this.imageUrl = imageUrl;
         this.location = location;
+        this.showRealName = showRealName;
     }
 
     public void changeStatus(ItemStatus status) {
@@ -114,6 +122,11 @@ public class Item {
 
     public boolean isOwnedBy(Long userId) {
         return owner.getId().equals(userId);
+    }
+
+    /** 다른 사람에게 보이는 등록자 이름 */
+    public String getOwnerName() {
+        return showRealName ? owner.getRealName() : owner.getNickname();
     }
 
     /** 신청 기간이 등록자가 정한 대여 가능 기간 안에 있는가? */

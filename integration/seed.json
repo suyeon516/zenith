@@ -1,9 +1,9 @@
 {
   "users": [
-    { "id": 1, "email": "loop@demo.ac.kr", "nickname": "김루프", "role": "STUDENT" },
-    { "id": 2, "email": "nanum@demo.ac.kr", "nickname": "이나눔", "role": "STUDENT" },
-    { "id": 3, "email": "council@demo.ac.kr", "nickname": "총학생회", "role": "INSTITUTION" },
-    { "id": 4, "email": "cse@demo.ac.kr", "nickname": "컴퓨터공학과", "role": "INSTITUTION" }
+    { "id": 1, "email": "loop@demo.ac.kr", "nickname": "김루프", "role": "STUDENT", "realName": "김도윤" },
+    { "id": 2, "email": "nanum@demo.ac.kr", "nickname": "이나눔", "role": "STUDENT", "realName": "이하은" },
+    { "id": 3, "email": "council@demo.ac.kr", "nickname": "총학생회", "role": "INSTITUTION", "realName": null },
+    { "id": 4, "email": "cse@demo.ac.kr", "nickname": "컴퓨터공학과", "role": "INSTITUTION", "realName": null }
   ],
   "items": [
     { "ownerId": 3, "name": "접이식 천막 3x3m", "description": "축제와 부스 행사용 천막입니다.", "category": "EVENT", "tradeType": "FREE_RENT", "totalQuantity": 5, "location": "학생회관 1층" },

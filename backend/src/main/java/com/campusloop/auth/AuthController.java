@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.campusloop.common.BusinessException;
 import com.campusloop.common.ErrorCode;
+import com.campusloop.user.Role;
 import com.campusloop.user.User;
 import com.campusloop.user.UserRepository;
 import com.campusloop.user.UserResponse;
@@ -65,10 +66,16 @@ public class AuthController {
     public record LoginResponse(String token, UserResponse user) {
     }
 
+    /** 로그인하지 않아도 볼 수 있으므로 실명은 넣지 않는다. */
+    public record DemoUser(Long id, String email, String nickname, Role role) {
+    }
+
     /** 로그인 화면에 보여 줄 데모 계정 목록 */
     @GetMapping("/demo-users")
-    public List<UserResponse> demoUsers() {
-        return userRepository.findByStudentNoIsNullOrderById().stream().map(UserResponse::from).toList();
+    public List<DemoUser> demoUsers() {
+        return userRepository.findByStudentNoIsNullOrderById().stream()
+                .map(user -> new DemoUser(user.getId(), user.getEmail(), user.getNickname(), user.getRole()))
+                .toList();
     }
 
     @PostMapping("/demo-login")

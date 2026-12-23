@@ -45,9 +45,9 @@ public class DataInitializer implements CommandLineRunner {
             return;
         }
 
-        User minjun = userRepository.save(new User("minjun@campusloop.test", "민준", Role.STUDENT));
-        User seoyeon = userRepository.save(new User("seoyeon@campusloop.test", "서연", Role.STUDENT));
-        User jiho = userRepository.save(new User("jiho@campusloop.test", "지호", Role.STUDENT));
+        User minjun = userRepository.save(User.demoStudent("minjun@campusloop.test", "민준", "김민준"));
+        User seoyeon = userRepository.save(User.demoStudent("seoyeon@campusloop.test", "서연", "이서연"));
+        User jiho = userRepository.save(User.demoStudent("jiho@campusloop.test", "지호", "박지호"));
         User council = userRepository.save(new User("council@campusloop.test", "총학생회", Role.INSTITUTION));
         User computer = userRepository.save(new User("cs@campusloop.test", "컴퓨터공학과", Role.INSTITUTION));
 
@@ -92,7 +92,7 @@ public class DataInitializer implements CommandLineRunner {
             to = from.plusDays(30);
         }
         Item item = new Item(owner, sourceType, LocalDateTime.now(clock));
-        item.updateDetails(name, description, category, tradeType, price, totalQuantity, from, to, null, location);
+        item.updateDetails(name, description, category, tradeType, price, totalQuantity, from, to, null, location, false);
         return itemRepository.save(item);
     }
 

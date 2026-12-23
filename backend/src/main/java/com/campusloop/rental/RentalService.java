@@ -46,6 +46,10 @@ public class RentalService {
         }
         User borrower = userRepository.findById(login.id())
                 .orElseThrow(() -> new BusinessException(ErrorCode.UNAUTHORIZED, "다시 로그인해 주세요."));
+        if (borrower.getBorrowerName() == null) {
+            throw new BusinessException(ErrorCode.FORBIDDEN,
+                    "실명이 확인되지 않아 대여를 신청할 수 없습니다. 학교 포털로 다시 로그인해 주세요.");
+        }
         Item item = itemRepository.findByIdForUpdate(request.itemId())
                 .filter(found -> !found.isDeleted())
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "물품을 찾을 수 없습니다."));

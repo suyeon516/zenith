@@ -7,7 +7,7 @@
 | `docs/ai-api.md` | AI 서버 API 규격 (물품·대여 API 는 백엔드를 켜고 http://localhost:8080/swagger-ui.html 에서 확인) | 모두 |
 | `ai-server/` | 사진 → 물품명·카테고리·설명·검색어 추출, 자연어 검색 조건 추출 | 담당자 3 |
 | `backend/` | 물품·대여 API 서버 (Spring Boot). 자세한 내용은 `backend/README.md` | 담당자 2 |
-| `frontend/` | React 화면. 지금은 물품 등록(`ItemForm.tsx`)과 검색(`ItemSearch.tsx`)이 있음 | 담당자 1 |
+| `frontend/` | React 화면. 로그인, 검색, 등록, 상세, 대여 신청, 채팅, 내 활동, 마이페이지 | 담당자 1 |
 | `frontend/src/ai/` | 위 화면에 붙어 있는 AI 자동 입력, 문장·사진 검색창 컴포넌트 | 담당자 1, 3 |
 | `integration/seed.json` | 연습용 백엔드에 들어 있는 계정 4개와 물품 10개 | 담당자 3 |
 | `integration/mock_backend.py` | 실제 백엔드를 켤 수 없을 때 쓰는 연습용 백엔드 | 담당자 1, 3 |
@@ -83,8 +83,6 @@ npm --prefix frontend run dev
 결과가 없을 때 다음 검색으로 넘어가는 방법은 `ItemSearch.tsx` 의 `search` 를 참고하세요.
 사용자가 고친 칸을 AI 가 덮어쓰지 않게 하는 방법은 `ItemForm.tsx` 의 `applyAi` 를 참고하세요.
 서버 주소는 환경 변수 `VITE_AI_URL`, `VITE_API_URL` 로 바꿀 수 있습니다.
-
-아직 로그인 화면이 없어서 첫 번째 학생 데모 계정으로 자동 로그인합니다. (`backend.ts` 의 `demoLogin`) 로그인 화면을 만들면 그 부분을 지우고 로그인 토큰을 쓰세요.
 
 **담당자 2 (백엔드)** — AI 서버 주소는 `http://localhost:8001`, 응답 형식은 `docs/ai-api.md` 에 있습니다.
 백엔드를 고친 뒤에는 아래 `e2e_test.py` 를 돌려 화면과 AI 가 쓰는 기능이 그대로인지 확인하세요.

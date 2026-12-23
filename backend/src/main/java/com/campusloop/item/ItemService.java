@@ -135,8 +135,13 @@ public class ItemService {
             throw invalid("대여 가능 기간의 시작일이 종료일보다 늦습니다.");
         }
 
+        boolean showRealName = Boolean.TRUE.equals(request.showRealName());
+        if (showRealName && item.getOwner().getRealName() == null) {
+            throw invalid("학교 포털에서 확인된 실명이 없어 닉네임으로만 등록할 수 있습니다.");
+        }
+
         item.updateDetails(request.name().trim(), request.description(), request.category(), tradeType,
-                price, totalQuantity, from, to, request.imageUrl(), request.location());
+                price, totalQuantity, from, to, request.imageUrl(), request.location(), showRealName);
     }
 
     private Item findMyItemForUpdate(LoginUser login, Long itemId) {
