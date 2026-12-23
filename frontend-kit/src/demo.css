@@ -1,0 +1,54 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #fff;
+  color: #1d2621;
+  font-family: "Pretendard", "Malgun Gothic", system-ui, sans-serif;
+}
+.item-form {
+  display: grid;
+  gap: 16px;
+  width: min(100% - 32px, 480px);
+  margin: 32px auto 64px;
+}
+.item-form h1 {
+  margin: 0;
+  font-size: 24px;
+}
+.item-form > label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.item-form > label > :is(input, select, textarea) {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #b9c4bd;
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 400;
+}
+.item-form button {
+  padding: 13px;
+  border: 0;
+  border-radius: 8px;
+  background: #1f6b4a;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.item-form button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.item-form > p {
+  margin: 0;
+  min-height: 1.5em;
+}

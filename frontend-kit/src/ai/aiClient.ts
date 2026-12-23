@@ -1,0 +1,83 @@
+/** AI 서버 호출 모음. 규격은 docs/api-contract.md 의 "AI 서버" 부분과 같습니다. */
+
+export const AI_URL: string = import.meta.env.VITE_AI_URL ?? "http://localhost:8001";
+
+export const CATEGORIES = {
+  ELECTRONICS: "전자기기",
+  BOOK: "도서·교재",
+  STATIONERY: "문구·학용품",
+  LIVING: "생활용품",
+  CLOTHING: "의류·잡화",
+  SPORTS: "스포츠·레저",
+  EVENT: "행사용품",
+  ETC: "기타",
+} as const;
+export type Category = keyof typeof CATEGORIES;
+
+export const TRADE_TYPES = {
+  SALE: "중고 판매",
+  FREE: "무료 나눔",
+  FREE_RENT: "무료 대여",
+  PAID_RENT: "유료 대여",
+} as const;
+export type TradeType = keyof typeof TRADE_TYPES;
+
+export interface ImageAnalysis {
+  recognized: boolean;
+  itemName: string | null;
+  category: Category | null;
+  brand: string | null;
+  modelName: string | null;
+  description: string | null;
+  mode: "live" | "mock";
+}
+
+export interface SearchConditions {
+  keyword: string | null;
+  category: Category | null;
+  tradeType: TradeType[];
+  sourceType: "SCHOOL" | "STUDENT" | null;
+  maxPrice: number | null;
+  rentalDays: number | null;
+  mode: "live" | "mock";
+}
+
+async function request<T>(path: string, init: RequestInit): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(AI_URL + path, init);
+  } catch (e) {
+    if (e instanceof DOMException && e.name === "AbortError") throw e;
+    throw new Error("AI 서버에 연결할 수 없습니다. 직접 입력해 주세요.");
+  }
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(body?.message ?? "AI 분석에 실패했습니다. 직접 입력해 주세요.");
+  return body as T;
+}
+
+export function analyzeImage(file: File, signal?: AbortSignal): Promise<ImageAnalysis> {
+  const form = new FormData();
+  form.append("image", file);
+  return request("/ai/analyze-image", { method: "POST", body: form, signal });
+}
+
+export function parseSearch(query: string, signal?: AbortSignal): Promise<SearchConditions> {
+  return request("/ai/parse-search", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ query }),
+    signal,
+  });
+}
+
+/** 자연어 검색 결과를 GET /api/items 뒤에 붙일 쿼리 문자열로 바꿉니다. */
+export function toItemQuery(c: SearchConditions): string {
+  const q = new URLSearchParams();
+  if (c.keyword) q.set("keyword", c.keyword);
+  if (c.category) q.set("category", c.category);
+  c.tradeType.forEach((t) => q.append("tradeType", t));
+  if (c.sourceType) q.set("sourceType", c.sourceType);
+  if (c.maxPrice !== null) q.set("maxPrice", String(c.maxPrice));
+  if (c.rentalDays !== null) q.set("rentalDays", String(c.rentalDays));
+  return q.toString();
+}
