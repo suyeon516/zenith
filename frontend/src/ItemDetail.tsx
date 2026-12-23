@@ -1,0 +1,67 @@
+import { TRADE_TYPES } from "./ai/aiClient";
+import type { Item, User } from "./backend";
+import { isRental, periodText, priceText } from "./format";
+import { Icon } from "./icons";
+import { RentalSheet } from "./RentalSheet";
+import { go, ItemBadges, Photo, TopBar } from "./ui";
+
+export function ItemDetail({ item, me, renting }: { item: Item; me: User; renting: boolean }) {
+  const mine = item.owner.id === me.id;
+  const canRent = item.rentable && !mine && me.role === "STUDENT";
+  const rows = isRental(item)
+    ? [
+        ["대여 가능 수량", `${item.totalQuantity}개 중 ${item.availableQuantity}개`],
+        ["대여 가능 기간", periodText(item)],
+      ]
+    : [["거래 유형", TRADE_TYPES[item.tradeType]]];
+  rows.push([item.sourceType === "SCHOOL" ? "관리 기관" : "등록한 학생", item.owner.nickname]);
+  if (item.location) rows.push(["거래 장소", item.location]);
+
+  return (
+    <>
+      <div className="screen">
+        <TopBar title="물품 상세" back={mine ? "/activity/items" : "/"} />
+        <div className="scroll">
+          <div className="detail__photo">
+            <Photo item={item} iconSize={88} />
+          </div>
+          <div className="detail__info">
+            <ItemBadges item={item} />
+            <h2>{item.name}</h2>
+            <p className="detail__price">{priceText(item)}</p>
+            <dl className="detail__rows">
+              {rows.map(([name, value]) => (
+                <div key={name}>
+                  <dt>{name}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+            {item.description && <p className="detail__text">{item.description}</p>}
+          </div>
+        </div>
+        {mine ? (
+          <p className="empty">내가 등록한 물품입니다.</p>
+        ) : (
+          <div className="detail__buttons">
+            {isRental(item) && (
+              <button
+                type="button"
+                className="button"
+                disabled={!canRent}
+                onClick={() => go(`/items/${item.id}/rent`)}
+              >
+                {item.rentable ? "대여 신청하기" : "대여 불가"}
+              </button>
+            )}
+            <a className="button button--plain" href={`#/items/${item.id}/chat`}>
+              <Icon name="chat" />
+              문의 하기
+            </a>
+          </div>
+        )}
+      </div>
+      {renting && canRent && <RentalSheet item={item} />}
+    </>
+  );
+}
